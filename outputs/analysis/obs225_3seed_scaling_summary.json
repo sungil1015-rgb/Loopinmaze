@@ -1,0 +1,1715 @@
+{
+  "scales": [
+    "100k",
+    "300k",
+    "1M"
+  ],
+  "seeds": [
+    0,
+    42,
+    123
+  ],
+  "models": [
+    "ouro-1x16",
+    "ouro-2x8",
+    "ouro-4x4",
+    "deep-16"
+  ],
+  "data": {
+    "100k": {
+      "ouro-1x16": {
+        "val_loss": {
+          "mean": 0.0217,
+          "std": 0.0026,
+          "per_seed": [
+            0.02452,
+            0.02225,
+            0.01832
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0072,
+          "per_seed": [
+            0.0058,
+            0.0082,
+            0.0075
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 81.8,
+            "exact_std": 1.89,
+            "exact_per_seed": [
+              80.27,
+              80.66,
+              84.47
+            ],
+            "reach_mean": 94.71,
+            "reach_std": 0.81,
+            "wall_mean": 4.75,
+            "stop_mean": 0.12
+          },
+          "test_ood_d46": {
+            "exact_mean": 75.18,
+            "exact_std": 1.92,
+            "exact_per_seed": [
+              73.34,
+              74.37,
+              77.83
+            ],
+            "reach_mean": 84.77,
+            "reach_std": 1.96,
+            "wall_mean": 13.98,
+            "stop_mean": 0.28
+          },
+          "test_ood_d50": {
+            "exact_mean": 72.3,
+            "exact_std": 4.09,
+            "exact_per_seed": [
+              66.6,
+              74.27,
+              76.03
+            ],
+            "reach_mean": 80.27,
+            "reach_std": 4.92,
+            "wall_mean": 18.23,
+            "stop_mean": 0.76
+          },
+          "test_ood_d54": {
+            "exact_mean": 67.34,
+            "exact_std": 8.51,
+            "exact_per_seed": [
+              55.91,
+              69.78,
+              76.32
+            ],
+            "reach_mean": 73.37,
+            "reach_std": 9.83,
+            "wall_mean": 24.3,
+            "stop_mean": 1.84
+          },
+          "test_ood_d58": {
+            "exact_mean": 52.26,
+            "exact_std": 15.97,
+            "exact_per_seed": [
+              31.3,
+              55.47,
+              70.02
+            ],
+            "reach_mean": 55.89,
+            "reach_std": 17.38,
+            "wall_mean": 39.66,
+            "stop_mean": 4.13
+          },
+          "test_tree_id": {
+            "exact_mean": 86.64,
+            "exact_std": 2.21,
+            "exact_per_seed": [
+              85.64,
+              84.57,
+              89.7
+            ],
+            "reach_mean": 87.06,
+            "reach_std": 2.28,
+            "wall_mean": 12.07,
+            "stop_mean": 0.05
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 77.7,
+            "exact_std": 3.05,
+            "exact_per_seed": [
+              73.97,
+              77.69,
+              81.45
+            ],
+            "reach_mean": 77.9,
+            "reach_std": 3.13,
+            "wall_mean": 21.03,
+            "stop_mean": 0.41
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 72.3,
+            "std": 4.09,
+            "per_seed": [
+              66.6,
+              74.27,
+              76.03
+            ]
+          },
+          "20": {
+            "mean": 67.99,
+            "std": 4.66,
+            "per_seed": [
+              61.72,
+              69.34,
+              72.9
+            ]
+          },
+          "24": {
+            "mean": 55.68,
+            "std": 8.57,
+            "per_seed": [
+              44.38,
+              57.52,
+              65.14
+            ]
+          },
+          "32": {
+            "mean": 27.39,
+            "std": 16.08,
+            "per_seed": [
+              7.18,
+              28.47,
+              46.53
+            ]
+          }
+        }
+      },
+      "ouro-2x8": {
+        "val_loss": {
+          "mean": 0.0159,
+          "std": 0.0034,
+          "per_seed": [
+            0.01419,
+            0.02063,
+            0.01275
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0006,
+          "per_seed": [
+            0.0001,
+            0.0003,
+            0.0015
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 87.08,
+            "exact_std": 2.51,
+            "exact_per_seed": [
+              87.21,
+              83.94,
+              90.09
+            ],
+            "reach_mean": 97.17,
+            "reach_std": 0.82,
+            "wall_mean": 2.61,
+            "stop_mean": 0.13
+          },
+          "test_ood_d46": {
+            "exact_mean": 80.42,
+            "exact_std": 3.09,
+            "exact_per_seed": [
+              79.35,
+              77.29,
+              84.62
+            ],
+            "reach_mean": 88.8,
+            "reach_std": 2.5,
+            "wall_mean": 10.01,
+            "stop_mean": 1.02
+          },
+          "test_ood_d50": {
+            "exact_mean": 72.87,
+            "exact_std": 5.5,
+            "exact_per_seed": [
+              70.21,
+              67.87,
+              80.52
+            ],
+            "reach_mean": 78.68,
+            "reach_std": 5.69,
+            "wall_mean": 16.86,
+            "stop_mean": 4.35
+          },
+          "test_ood_d54": {
+            "exact_mean": 61.49,
+            "exact_std": 9.49,
+            "exact_per_seed": [
+              57.81,
+              52.15,
+              74.51
+            ],
+            "reach_mean": 64.26,
+            "reach_std": 10.07,
+            "wall_mean": 29.4,
+            "stop_mean": 6.32
+          },
+          "test_ood_d58": {
+            "exact_mean": 33.19,
+            "exact_std": 11.45,
+            "exact_per_seed": [
+              25.34,
+              24.85,
+              49.37
+            ],
+            "reach_mean": 34.36,
+            "reach_std": 11.99,
+            "wall_mean": 55.99,
+            "stop_mean": 9.63
+          },
+          "test_tree_id": {
+            "exact_mean": 92.63,
+            "exact_std": 3.01,
+            "exact_per_seed": [
+              93.26,
+              88.67,
+              95.95
+            ],
+            "reach_mean": 92.81,
+            "reach_std": 2.96,
+            "wall_mean": 6.89,
+            "stop_mean": 0.02
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 81.15,
+            "exact_std": 4.05,
+            "exact_per_seed": [
+              81.1,
+              76.22,
+              86.13
+            ],
+            "reach_mean": 81.18,
+            "reach_std": 4.07,
+            "wall_mean": 16.83,
+            "stop_mean": 1.97
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 72.87,
+            "std": 5.5,
+            "per_seed": [
+              70.21,
+              67.87,
+              80.52
+            ]
+          },
+          "20": {
+            "mean": 71.34,
+            "std": 5.48,
+            "per_seed": [
+              70.75,
+              64.94,
+              78.32
+            ]
+          },
+          "24": {
+            "mean": 61.52,
+            "std": 5.82,
+            "per_seed": [
+              61.43,
+              54.44,
+              68.7
+            ]
+          },
+          "32": {
+            "mean": 34.88,
+            "std": 8.13,
+            "per_seed": [
+              28.32,
+              29.98,
+              46.34
+            ]
+          }
+        }
+      },
+      "ouro-4x4": {
+        "val_loss": {
+          "mean": 0.0191,
+          "std": 0.001,
+          "per_seed": [
+            0.01974,
+            0.01984,
+            0.01764
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0006,
+          "per_seed": [
+            0.0002,
+            0.0007,
+            0.001
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 84.64,
+            "exact_std": 1.41,
+            "exact_per_seed": [
+              85.3,
+              82.67,
+              85.94
+            ],
+            "reach_mean": 95.9,
+            "reach_std": 0.35,
+            "wall_mean": 3.61,
+            "stop_mean": 0.1
+          },
+          "test_ood_d46": {
+            "exact_mean": 77.03,
+            "exact_std": 1.17,
+            "exact_per_seed": [
+              78.56,
+              76.81,
+              75.73
+            ],
+            "reach_mean": 85.9,
+            "reach_std": 1.65,
+            "wall_mean": 12.29,
+            "stop_mean": 0.9
+          },
+          "test_ood_d50": {
+            "exact_mean": 73.36,
+            "exact_std": 4.27,
+            "exact_per_seed": [
+              78.27,
+              73.93,
+              67.87
+            ],
+            "reach_mean": 80.18,
+            "reach_std": 5.0,
+            "wall_mean": 16.73,
+            "stop_mean": 2.6
+          },
+          "test_ood_d54": {
+            "exact_mean": 60.78,
+            "exact_std": 11.96,
+            "exact_per_seed": [
+              74.66,
+              62.21,
+              45.46
+            ],
+            "reach_mean": 64.54,
+            "reach_std": 13.3,
+            "wall_mean": 29.56,
+            "stop_mean": 5.63
+          },
+          "test_ood_d58": {
+            "exact_mean": 38.33,
+            "exact_std": 15.37,
+            "exact_per_seed": [
+              58.54,
+              35.16,
+              21.29
+            ],
+            "reach_mean": 40.25,
+            "reach_std": 16.26,
+            "wall_mean": 49.61,
+            "stop_mean": 10.07
+          },
+          "test_tree_id": {
+            "exact_mean": 89.19,
+            "exact_std": 2.19,
+            "exact_per_seed": [
+              88.18,
+              87.16,
+              92.24
+            ],
+            "reach_mean": 89.48,
+            "reach_std": 2.06,
+            "wall_mean": 9.62,
+            "stop_mean": 0.12
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 77.26,
+            "exact_std": 2.31,
+            "exact_per_seed": [
+              79.25,
+              78.52,
+              74.02
+            ],
+            "reach_mean": 77.44,
+            "reach_std": 2.41,
+            "wall_mean": 21.39,
+            "stop_mean": 0.9
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 73.36,
+            "std": 4.27,
+            "per_seed": [
+              78.27,
+              73.93,
+              67.87
+            ]
+          },
+          "20": {
+            "mean": 70.15,
+            "std": 4.04,
+            "per_seed": [
+              75.34,
+              69.63,
+              65.48
+            ]
+          },
+          "24": {
+            "mean": 43.64,
+            "std": 8.16,
+            "per_seed": [
+              48.58,
+              32.13,
+              50.2
+            ]
+          },
+          "32": {
+            "mean": 2.51,
+            "std": 2.79,
+            "per_seed": [
+              1.12,
+              0.0,
+              6.4
+            ]
+          }
+        }
+      },
+      "deep-16": {
+        "val_loss": {
+          "mean": 0.0185,
+          "std": 0.0014,
+          "per_seed": [
+            0.01687,
+            0.02036,
+            0.01829
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0001,
+          "per_seed": [
+            0.0001,
+            0.0002,
+            0.0
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 85.04,
+            "exact_std": 1.38,
+            "exact_per_seed": [
+              86.82,
+              83.45,
+              84.86
+            ],
+            "reach_mean": 96.14,
+            "reach_std": 0.93,
+            "wall_mean": 3.14,
+            "stop_mean": 0.36
+          },
+          "test_ood_d46": {
+            "exact_mean": 77.44,
+            "exact_std": 3.2,
+            "exact_per_seed": [
+              81.74,
+              74.07,
+              76.51
+            ],
+            "reach_mean": 84.99,
+            "reach_std": 3.63,
+            "wall_mean": 11.85,
+            "stop_mean": 2.61
+          },
+          "test_ood_d50": {
+            "exact_mean": 68.62,
+            "exact_std": 7.64,
+            "exact_per_seed": [
+              76.76,
+              58.4,
+              70.7
+            ],
+            "reach_mean": 74.86,
+            "reach_std": 8.54,
+            "wall_mean": 19.06,
+            "stop_mean": 5.78
+          },
+          "test_ood_d54": {
+            "exact_mean": 55.88,
+            "exact_std": 12.72,
+            "exact_per_seed": [
+              68.55,
+              38.48,
+              60.6
+            ],
+            "reach_mean": 58.72,
+            "reach_std": 13.32,
+            "wall_mean": 31.51,
+            "stop_mean": 9.65
+          },
+          "test_ood_d58": {
+            "exact_mean": 32.96,
+            "exact_std": 13.9,
+            "exact_per_seed": [
+              51.46,
+              17.97,
+              29.44
+            ],
+            "reach_mean": 34.23,
+            "reach_std": 14.71,
+            "wall_mean": 53.89,
+            "stop_mean": 11.8
+          },
+          "test_tree_id": {
+            "exact_mean": 90.41,
+            "exact_std": 1.78,
+            "exact_per_seed": [
+              92.63,
+              88.28,
+              90.33
+            ],
+            "reach_mean": 90.69,
+            "reach_std": 1.84,
+            "wall_mean": 8.43,
+            "stop_mean": 0.55
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 74.43,
+            "exact_std": 7.72,
+            "exact_per_seed": [
+              81.4,
+              63.67,
+              78.22
+            ],
+            "reach_mean": 74.53,
+            "reach_std": 7.76,
+            "wall_mean": 21.09,
+            "stop_mean": 4.28
+          }
+        },
+        "k_sweep_ood50": {}
+      }
+    },
+    "300k": {
+      "ouro-1x16": {
+        "val_loss": {
+          "mean": 0.0117,
+          "std": 0.002,
+          "per_seed": [
+            0.00883,
+            0.01293,
+            0.01319
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0064,
+          "per_seed": [
+            0.0046,
+            0.0054,
+            0.0092
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 88.93,
+            "exact_std": 1.41,
+            "exact_per_seed": [
+              90.87,
+              87.55,
+              88.38
+            ],
+            "reach_mean": 97.92,
+            "reach_std": 0.52,
+            "wall_mean": 1.64,
+            "stop_mean": 0.02
+          },
+          "test_ood_d46": {
+            "exact_mean": 84.47,
+            "exact_std": 1.02,
+            "exact_per_seed": [
+              85.69,
+              83.2,
+              84.52
+            ],
+            "reach_mean": 91.55,
+            "reach_std": 0.99,
+            "wall_mean": 7.39,
+            "stop_mean": 0.12
+          },
+          "test_ood_d50": {
+            "exact_mean": 82.62,
+            "exact_std": 0.38,
+            "exact_per_seed": [
+              83.15,
+              82.28,
+              82.42
+            ],
+            "reach_mean": 89.47,
+            "reach_std": 0.74,
+            "wall_mean": 9.34,
+            "stop_mean": 0.62
+          },
+          "test_ood_d54": {
+            "exact_mean": 79.27,
+            "exact_std": 2.8,
+            "exact_per_seed": [
+              78.52,
+              83.01,
+              76.27
+            ],
+            "reach_mean": 84.18,
+            "reach_std": 3.1,
+            "wall_mean": 13.57,
+            "stop_mean": 1.85
+          },
+          "test_ood_d58": {
+            "exact_mean": 66.38,
+            "exact_std": 7.38,
+            "exact_per_seed": [
+              61.33,
+              76.81,
+              60.99
+            ],
+            "reach_mean": 70.31,
+            "reach_std": 7.91,
+            "wall_mean": 23.89,
+            "stop_mean": 5.4
+          },
+          "test_tree_id": {
+            "exact_mean": 93.24,
+            "exact_std": 2.2,
+            "exact_per_seed": [
+              96.34,
+              91.89,
+              91.5
+            ],
+            "reach_mean": 93.44,
+            "reach_std": 2.33,
+            "wall_mean": 5.89,
+            "stop_mean": 0.05
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 86.57,
+            "exact_std": 1.43,
+            "exact_per_seed": [
+              88.13,
+              84.67,
+              86.91
+            ],
+            "reach_mean": 86.83,
+            "reach_std": 1.42,
+            "wall_mean": 12.65,
+            "stop_mean": 0.12
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 82.62,
+            "std": 0.38,
+            "per_seed": [
+              83.15,
+              82.28,
+              82.42
+            ]
+          },
+          "20": {
+            "mean": 80.35,
+            "std": 1.03,
+            "per_seed": [
+              79.0,
+              80.57,
+              81.49
+            ]
+          },
+          "24": {
+            "mean": 69.35,
+            "std": 3.73,
+            "per_seed": [
+              64.11,
+              71.48,
+              72.46
+            ]
+          },
+          "32": {
+            "mean": 36.82,
+            "std": 8.27,
+            "per_seed": [
+              26.22,
+              37.84,
+              46.39
+            ]
+          }
+        }
+      },
+      "ouro-2x8": {
+        "val_loss": {
+          "mean": 0.008,
+          "std": 0.0012,
+          "per_seed": [
+            0.00689,
+            0.00744,
+            0.0096
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0034,
+          "per_seed": [
+            0.0025,
+            0.0021,
+            0.0057
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 92.69,
+            "exact_std": 1.0,
+            "exact_per_seed": [
+              92.97,
+              93.75,
+              91.36
+            ],
+            "reach_mean": 98.98,
+            "reach_std": 0.45,
+            "wall_mean": 0.96,
+            "stop_mean": 0.02
+          },
+          "test_ood_d46": {
+            "exact_mean": 88.69,
+            "exact_std": 1.43,
+            "exact_per_seed": [
+              89.5,
+              89.89,
+              86.67
+            ],
+            "reach_mean": 93.47,
+            "reach_std": 1.68,
+            "wall_mean": 5.86,
+            "stop_mean": 0.52
+          },
+          "test_ood_d50": {
+            "exact_mean": 78.09,
+            "exact_std": 6.75,
+            "exact_per_seed": [
+              71.19,
+              87.26,
+              75.83
+            ],
+            "reach_mean": 82.23,
+            "reach_std": 7.88,
+            "wall_mean": 15.14,
+            "stop_mean": 2.59
+          },
+          "test_ood_d54": {
+            "exact_mean": 61.95,
+            "exact_std": 16.42,
+            "exact_per_seed": [
+              50.73,
+              85.16,
+              49.95
+            ],
+            "reach_mean": 63.69,
+            "reach_std": 17.46,
+            "wall_mean": 31.79,
+            "stop_mean": 4.53
+          },
+          "test_ood_d58": {
+            "exact_mean": 32.28,
+            "exact_std": 20.83,
+            "exact_per_seed": [
+              21.97,
+              61.33,
+              13.53
+            ],
+            "reach_mean": 33.28,
+            "reach_std": 21.6,
+            "wall_mean": 58.28,
+            "stop_mean": 8.43
+          },
+          "test_tree_id": {
+            "exact_mean": 96.36,
+            "exact_std": 0.66,
+            "exact_per_seed": [
+              97.17,
+              96.34,
+              95.56
+            ],
+            "reach_mean": 96.42,
+            "reach_std": 0.66,
+            "wall_mean": 3.37,
+            "stop_mean": 0.02
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 83.69,
+            "exact_std": 6.26,
+            "exact_per_seed": [
+              77.69,
+              92.33,
+              81.05
+            ],
+            "reach_mean": 83.75,
+            "reach_std": 6.21,
+            "wall_mean": 14.96,
+            "stop_mean": 1.29
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 78.09,
+            "std": 6.75,
+            "per_seed": [
+              71.19,
+              87.26,
+              75.83
+            ]
+          },
+          "20": {
+            "mean": 77.13,
+            "std": 6.69,
+            "per_seed": [
+              70.95,
+              86.43,
+              74.02
+            ]
+          },
+          "24": {
+            "mean": 68.42,
+            "std": 7.09,
+            "per_seed": [
+              64.89,
+              78.32,
+              62.06
+            ]
+          },
+          "32": {
+            "mean": 38.66,
+            "std": 5.07,
+            "per_seed": [
+              43.75,
+              40.48,
+              31.74
+            ]
+          }
+        }
+      },
+      "ouro-4x4": {
+        "val_loss": {
+          "mean": 0.0057,
+          "std": 0.0009,
+          "per_seed": [
+            0.00689,
+            0.00559,
+            0.00476
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0013,
+          "per_seed": [
+            0.0012,
+            0.0013,
+            0.0014
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 94.82,
+            "exact_std": 0.46,
+            "exact_per_seed": [
+              94.19,
+              95.02,
+              95.26
+            ],
+            "reach_mean": 99.32,
+            "reach_std": 0.14,
+            "wall_mean": 0.62,
+            "stop_mean": 0.0
+          },
+          "test_ood_d46": {
+            "exact_mean": 91.14,
+            "exact_std": 1.57,
+            "exact_per_seed": [
+              88.96,
+              91.89,
+              92.58
+            ],
+            "reach_mean": 96.19,
+            "reach_std": 1.29,
+            "wall_mean": 3.43,
+            "stop_mean": 0.25
+          },
+          "test_ood_d50": {
+            "exact_mean": 84.54,
+            "exact_std": 3.42,
+            "exact_per_seed": [
+              79.98,
+              88.23,
+              85.4
+            ],
+            "reach_mean": 88.62,
+            "reach_std": 3.13,
+            "wall_mean": 9.52,
+            "stop_mean": 1.79
+          },
+          "test_ood_d54": {
+            "exact_mean": 64.41,
+            "exact_std": 12.92,
+            "exact_per_seed": [
+              50.0,
+              81.35,
+              61.87
+            ],
+            "reach_mean": 66.42,
+            "reach_std": 13.21,
+            "wall_mean": 29.09,
+            "stop_mean": 4.48
+          },
+          "test_ood_d58": {
+            "exact_mean": 33.58,
+            "exact_std": 14.33,
+            "exact_per_seed": [
+              16.02,
+              51.12,
+              33.59
+            ],
+            "reach_mean": 34.38,
+            "reach_std": 14.66,
+            "wall_mean": 57.06,
+            "stop_mean": 8.56
+          },
+          "test_tree_id": {
+            "exact_mean": 98.13,
+            "exact_std": 0.48,
+            "exact_per_seed": [
+              98.1,
+              97.56,
+              98.73
+            ],
+            "reach_mean": 98.18,
+            "reach_std": 0.5,
+            "wall_mean": 1.69,
+            "stop_mean": 0.02
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 88.93,
+            "exact_std": 3.13,
+            "exact_per_seed": [
+              84.86,
+              92.48,
+              89.45
+            ],
+            "reach_mean": 88.96,
+            "reach_std": 3.13,
+            "wall_mean": 10.22,
+            "stop_mean": 0.78
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 84.54,
+            "std": 3.42,
+            "per_seed": [
+              79.98,
+              88.23,
+              85.4
+            ]
+          },
+          "20": {
+            "mean": 80.6,
+            "std": 2.86,
+            "per_seed": [
+              76.56,
+              82.81,
+              82.42
+            ]
+          },
+          "24": {
+            "mean": 65.64,
+            "std": 6.21,
+            "per_seed": [
+              60.94,
+              61.57,
+              74.41
+            ]
+          },
+          "32": {
+            "mean": 27.57,
+            "std": 15.62,
+            "per_seed": [
+              16.7,
+              16.36,
+              49.66
+            ]
+          }
+        }
+      },
+      "deep-16": {
+        "val_loss": {
+          "mean": 0.006,
+          "std": 0.0008,
+          "per_seed": [
+            0.00502,
+            0.00693,
+            0.00603
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0001,
+          "per_seed": [
+            0.0,
+            0.0001,
+            0.0003
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 94.69,
+            "exact_std": 0.5,
+            "exact_per_seed": [
+              94.97,
+              95.12,
+              93.99
+            ],
+            "reach_mean": 99.36,
+            "reach_std": 0.14,
+            "wall_mean": 0.54,
+            "stop_mean": 0.03
+          },
+          "test_ood_d46": {
+            "exact_mean": 89.85,
+            "exact_std": 3.01,
+            "exact_per_seed": [
+              91.65,
+              92.29,
+              85.6
+            ],
+            "reach_mean": 94.32,
+            "reach_std": 3.06,
+            "wall_mean": 4.3,
+            "stop_mean": 1.19
+          },
+          "test_ood_d50": {
+            "exact_mean": 80.01,
+            "exact_std": 7.79,
+            "exact_per_seed": [
+              79.39,
+              89.84,
+              70.8
+            ],
+            "reach_mean": 83.5,
+            "reach_std": 8.11,
+            "wall_mean": 12.71,
+            "stop_mean": 3.71
+          },
+          "test_ood_d54": {
+            "exact_mean": 58.51,
+            "exact_std": 15.43,
+            "exact_per_seed": [
+              43.36,
+              79.69,
+              52.49
+            ],
+            "reach_mean": 60.17,
+            "reach_std": 15.99,
+            "wall_mean": 31.95,
+            "stop_mean": 7.85
+          },
+          "test_ood_d58": {
+            "exact_mean": 33.71,
+            "exact_std": 15.08,
+            "exact_per_seed": [
+              14.89,
+              51.81,
+              34.42
+            ],
+            "reach_mean": 34.91,
+            "reach_std": 15.47,
+            "wall_mean": 56.14,
+            "stop_mean": 8.92
+          },
+          "test_tree_id": {
+            "exact_mean": 98.0,
+            "exact_std": 0.14,
+            "exact_per_seed": [
+              98.19,
+              97.85,
+              97.95
+            ],
+            "reach_mean": 98.05,
+            "reach_std": 0.16,
+            "wall_mean": 1.79,
+            "stop_mean": 0.07
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 83.33,
+            "exact_std": 8.29,
+            "exact_per_seed": [
+              84.72,
+              92.72,
+              72.56
+            ],
+            "reach_mean": 83.38,
+            "reach_std": 8.3,
+            "wall_mean": 13.43,
+            "stop_mean": 3.19
+          }
+        },
+        "k_sweep_ood50": {}
+      }
+    },
+    "1M": {
+      "ouro-1x16": {
+        "val_loss": {
+          "mean": 0.0105,
+          "std": 0.0009,
+          "per_seed": [
+            0.00941,
+            0.01052,
+            0.01159
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0103,
+          "per_seed": [
+            0.0099,
+            0.0087,
+            0.0123
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 90.04,
+            "exact_std": 0.97,
+            "exact_per_seed": [
+              91.41,
+              89.36,
+              89.36
+            ],
+            "reach_mean": 98.31,
+            "reach_std": 0.36,
+            "wall_mean": 1.4,
+            "stop_mean": 0.05
+          },
+          "test_ood_d46": {
+            "exact_mean": 85.53,
+            "exact_std": 0.93,
+            "exact_per_seed": [
+              84.23,
+              86.33,
+              86.04
+            ],
+            "reach_mean": 92.32,
+            "reach_std": 0.97,
+            "wall_mean": 6.58,
+            "stop_mean": 0.18
+          },
+          "test_ood_d50": {
+            "exact_mean": 83.79,
+            "exact_std": 1.58,
+            "exact_per_seed": [
+              81.74,
+              85.6,
+              84.03
+            ],
+            "reach_mean": 90.27,
+            "reach_std": 1.56,
+            "wall_mean": 8.01,
+            "stop_mean": 0.88
+          },
+          "test_ood_d54": {
+            "exact_mean": 79.33,
+            "exact_std": 5.92,
+            "exact_per_seed": [
+              71.39,
+              85.6,
+              81.01
+            ],
+            "reach_mean": 83.27,
+            "reach_std": 6.96,
+            "wall_mean": 12.81,
+            "stop_mean": 3.23
+          },
+          "test_ood_d58": {
+            "exact_mean": 61.33,
+            "exact_std": 13.42,
+            "exact_per_seed": [
+              43.16,
+              75.15,
+              65.67
+            ],
+            "reach_mean": 64.18,
+            "reach_std": 14.22,
+            "wall_mean": 26.63,
+            "stop_mean": 8.72
+          },
+          "test_tree_id": {
+            "exact_mean": 93.88,
+            "exact_std": 1.11,
+            "exact_per_seed": [
+              95.26,
+              92.53,
+              93.85
+            ],
+            "reach_mean": 94.03,
+            "reach_std": 1.13,
+            "wall_mean": 5.27,
+            "stop_mean": 0.02
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 87.14,
+            "exact_std": 1.47,
+            "exact_per_seed": [
+              85.21,
+              88.77,
+              87.45
+            ],
+            "reach_mean": 87.32,
+            "reach_std": 1.47,
+            "wall_mean": 11.69,
+            "stop_mean": 0.52
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 83.79,
+            "std": 1.58,
+            "per_seed": [
+              81.74,
+              85.6,
+              84.03
+            ]
+          },
+          "20": {
+            "mean": 82.37,
+            "std": 1.52,
+            "per_seed": [
+              81.25,
+              81.35,
+              84.52
+            ]
+          },
+          "24": {
+            "mean": 71.95,
+            "std": 4.14,
+            "per_seed": [
+              69.87,
+              68.26,
+              77.73
+            ]
+          },
+          "32": {
+            "mean": 35.74,
+            "std": 11.69,
+            "per_seed": [
+              24.8,
+              30.47,
+              51.95
+            ]
+          }
+        }
+      },
+      "ouro-2x8": {
+        "val_loss": {
+          "mean": 0.0038,
+          "std": 0.0006,
+          "per_seed": [
+            0.00338,
+            0.00465,
+            0.00333
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0047,
+          "per_seed": [
+            0.005,
+            0.0059,
+            0.0031
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 95.54,
+            "exact_std": 0.37,
+            "exact_per_seed": [
+              96.04,
+              95.41,
+              95.17
+            ],
+            "reach_mean": 99.71,
+            "reach_std": 0.04,
+            "wall_mean": 0.26,
+            "stop_mean": 0.0
+          },
+          "test_ood_d46": {
+            "exact_mean": 93.46,
+            "exact_std": 0.78,
+            "exact_per_seed": [
+              93.12,
+              94.53,
+              92.72
+            ],
+            "reach_mean": 96.87,
+            "reach_std": 0.89,
+            "wall_mean": 2.57,
+            "stop_mean": 0.49
+          },
+          "test_ood_d50": {
+            "exact_mean": 85.92,
+            "exact_std": 3.22,
+            "exact_per_seed": [
+              85.55,
+              90.04,
+              82.18
+            ],
+            "reach_mean": 89.06,
+            "reach_std": 3.78,
+            "wall_mean": 8.37,
+            "stop_mean": 2.52
+          },
+          "test_ood_d54": {
+            "exact_mean": 68.7,
+            "exact_std": 13.71,
+            "exact_per_seed": [
+              66.75,
+              86.38,
+              52.98
+            ],
+            "reach_mean": 70.39,
+            "reach_std": 13.83,
+            "wall_mean": 23.73,
+            "stop_mean": 5.83
+          },
+          "test_ood_d58": {
+            "exact_mean": 42.69,
+            "exact_std": 24.02,
+            "exact_per_seed": [
+              35.79,
+              74.95,
+              17.33
+            ],
+            "reach_mean": 43.73,
+            "reach_std": 24.57,
+            "wall_mean": 48.65,
+            "stop_mean": 7.59
+          },
+          "test_tree_id": {
+            "exact_mean": 98.96,
+            "exact_std": 0.48,
+            "exact_per_seed": [
+              99.22,
+              98.29,
+              99.37
+            ],
+            "reach_mean": 98.99,
+            "reach_std": 0.46,
+            "wall_mean": 0.91,
+            "stop_mean": 0.0
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 89.65,
+            "exact_std": 2.56,
+            "exact_per_seed": [
+              87.3,
+              93.21,
+              88.43
+            ],
+            "reach_mean": 89.66,
+            "reach_std": 2.58,
+            "wall_mean": 8.72,
+            "stop_mean": 1.59
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 85.92,
+            "std": 3.22,
+            "per_seed": [
+              85.55,
+              90.04,
+              82.18
+            ]
+          },
+          "20": {
+            "mean": 84.6,
+            "std": 2.87,
+            "per_seed": [
+              83.35,
+              88.57,
+              81.88
+            ]
+          },
+          "24": {
+            "mean": 76.94,
+            "std": 2.47,
+            "per_seed": [
+              74.66,
+              80.37,
+              75.78
+            ]
+          },
+          "32": {
+            "mean": 53.37,
+            "std": 6.23,
+            "per_seed": [
+              45.51,
+              60.74,
+              53.86
+            ]
+          }
+        }
+      },
+      "ouro-4x4": {
+        "val_loss": {
+          "mean": 0.0033,
+          "std": 0.0003,
+          "per_seed": [
+            0.00353,
+            0.00362,
+            0.00289
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0044,
+          "per_seed": [
+            0.0046,
+            0.0031,
+            0.0056
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 96.78,
+            "exact_std": 0.73,
+            "exact_per_seed": [
+              96.0,
+              96.58,
+              97.75
+            ],
+            "reach_mean": 99.69,
+            "reach_std": 0.17,
+            "wall_mean": 0.28,
+            "stop_mean": 0.02
+          },
+          "test_ood_d46": {
+            "exact_mean": 94.24,
+            "exact_std": 0.45,
+            "exact_per_seed": [
+              93.99,
+              93.85,
+              94.87
+            ],
+            "reach_mean": 97.74,
+            "reach_std": 0.3,
+            "wall_mean": 2.03,
+            "stop_mean": 0.16
+          },
+          "test_ood_d50": {
+            "exact_mean": 88.54,
+            "exact_std": 5.09,
+            "exact_per_seed": [
+              91.8,
+              81.35,
+              92.48
+            ],
+            "reach_mean": 91.62,
+            "reach_std": 5.29,
+            "wall_mean": 7.08,
+            "stop_mean": 1.3
+          },
+          "test_ood_d54": {
+            "exact_mean": 69.66,
+            "exact_std": 9.05,
+            "exact_per_seed": [
+              76.66,
+              56.88,
+              75.44
+            ],
+            "reach_mean": 71.18,
+            "reach_std": 9.42,
+            "wall_mean": 25.05,
+            "stop_mean": 3.74
+          },
+          "test_ood_d58": {
+            "exact_mean": 35.47,
+            "exact_std": 11.58,
+            "exact_per_seed": [
+              41.7,
+              19.24,
+              45.46
+            ],
+            "reach_mean": 36.48,
+            "reach_std": 11.91,
+            "wall_mean": 57.15,
+            "stop_mean": 6.38
+          },
+          "test_tree_id": {
+            "exact_mean": 99.22,
+            "exact_std": 0.21,
+            "exact_per_seed": [
+              99.12,
+              99.02,
+              99.51
+            ],
+            "reach_mean": 99.25,
+            "reach_std": 0.19,
+            "wall_mean": 0.7,
+            "stop_mean": 0.0
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 91.68,
+            "exact_std": 4.58,
+            "exact_per_seed": [
+              94.87,
+              85.21,
+              94.97
+            ],
+            "reach_mean": 91.75,
+            "reach_std": 4.52,
+            "wall_mean": 7.73,
+            "stop_mean": 0.5
+          }
+        },
+        "k_sweep_ood50": {
+          "16": {
+            "mean": 88.54,
+            "std": 5.09,
+            "per_seed": [
+              91.8,
+              81.35,
+              92.48
+            ]
+          },
+          "20": {
+            "mean": 84.25,
+            "std": 5.98,
+            "per_seed": [
+              89.75,
+              75.93,
+              87.06
+            ]
+          },
+          "24": {
+            "mean": 66.96,
+            "std": 5.81,
+            "per_seed": [
+              75.0,
+              61.47,
+              64.4
+            ]
+          },
+          "32": {
+            "mean": 15.31,
+            "std": 3.74,
+            "per_seed": [
+              20.26,
+              14.45,
+              11.23
+            ]
+          }
+        }
+      },
+      "deep-16": {
+        "val_loss": {
+          "mean": 0.0026,
+          "std": 0.0001,
+          "per_seed": [
+            0.00283,
+            0.00261,
+            0.0025
+          ]
+        },
+        "tr_loss_40k": {
+          "mean": 0.0037,
+          "per_seed": [
+            0.0042,
+            0.0045,
+            0.0024
+          ]
+        },
+        "splits": {
+          "test_id": {
+            "exact_mean": 97.02,
+            "exact_std": 0.83,
+            "exact_per_seed": [
+              95.85,
+              97.71,
+              97.51
+            ],
+            "reach_mean": 99.71,
+            "reach_std": 0.24,
+            "wall_mean": 0.28,
+            "stop_mean": 0.02
+          },
+          "test_ood_d46": {
+            "exact_mean": 95.79,
+            "exact_std": 1.15,
+            "exact_per_seed": [
+              94.48,
+              95.61,
+              97.27
+            ],
+            "reach_mean": 98.31,
+            "reach_std": 0.83,
+            "wall_mean": 1.38,
+            "stop_mean": 0.21
+          },
+          "test_ood_d50": {
+            "exact_mean": 90.27,
+            "exact_std": 4.61,
+            "exact_per_seed": [
+              83.79,
+              92.87,
+              94.14
+            ],
+            "reach_mean": 92.9,
+            "reach_std": 4.49,
+            "wall_mean": 6.17,
+            "stop_mean": 0.93
+          },
+          "test_ood_d54": {
+            "exact_mean": 73.8,
+            "exact_std": 8.72,
+            "exact_per_seed": [
+              62.06,
+              82.96,
+              76.37
+            ],
+            "reach_mean": 74.95,
+            "reach_std": 8.77,
+            "wall_mean": 21.73,
+            "stop_mean": 3.27
+          },
+          "test_ood_d58": {
+            "exact_mean": 47.51,
+            "exact_std": 8.4,
+            "exact_per_seed": [
+              37.74,
+              58.25,
+              46.53
+            ],
+            "reach_mean": 48.31,
+            "reach_std": 8.39,
+            "wall_mean": 46.24,
+            "stop_mean": 5.45
+          },
+          "test_tree_id": {
+            "exact_mean": 99.06,
+            "exact_std": 0.2,
+            "exact_per_seed": [
+              98.78,
+              99.17,
+              99.22
+            ],
+            "reach_mean": 99.11,
+            "reach_std": 0.23,
+            "wall_mean": 0.8,
+            "stop_mean": 0.08
+          },
+          "test_tree_ood_d50": {
+            "exact_mean": 92.37,
+            "exact_std": 3.76,
+            "exact_per_seed": [
+              87.11,
+              95.65,
+              94.34
+            ],
+            "reach_mean": 92.4,
+            "reach_std": 3.75,
+            "wall_mean": 7.07,
+            "stop_mean": 0.52
+          }
+        },
+        "k_sweep_ood50": {}
+      }
+    }
+  }
+}
