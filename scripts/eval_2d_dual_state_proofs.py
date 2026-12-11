@@ -123,8 +123,9 @@ def ckpt_path_for(name: str, mode: str, seed: int) -> Path:
     else:
         if name in ("ouro-1x16_d128", "ouro-2x8_d128", "ouro-4x4_d128", "deep-16_d128"):
             arch = name.replace("_d128", "")
-            if seed == 42:
-                return ROOT / f"outputs/maze15_master_100k_static_wall/{arch}_d128_h4_s42/checkpoint_best_val.pt"
+            unified = ROOT / f"outputs/maze15_master_100k_static_wall/{arch}_d128_h4_s{seed}/checkpoint_best_val.pt"
+            if unified.exists() or seed == 42:
+                return unified
             return ROOT / f"outputs/maze15_master_100k_static_wall_s{seed}/{arch}_d128_h4_s{seed}/checkpoint_best_val.pt"
         if name == "ouro-1x16_d512":
             return ROOT / f"outputs/maze15_master_100k_regctrl_sw/ouro-1x16_d512_h16_s{seed}/checkpoint_best_val.pt"

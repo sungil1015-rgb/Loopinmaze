@@ -108,22 +108,38 @@ python scripts/smoke_test.py
 python scripts/generate_maze_dataset.py --preset quick   # 빠른 테스트용 (~2초)
 python scripts/generate_maze_dataset.py --preset 100k    # 본 실험 규격 100k (또는 1m)
 
-# 4. 2D 병렬 미로 학습 (예: ouro-2x8 global)
+# 4. 2D 병렬 미로 학습 (eval_*.py 기본 경로와 일치하는 --save_dir 지정)
 python scripts/train.py \
   --arch ouro-2x8 --dim 128 --n_heads 4 \
   --attn_mask_mode global --wall_loss_target -100 \
   --dataset_path data/maze15_master_100k.pt \
-  --train_size 100000 --total_steps 20000 --seed 42
+  --train_size 100000 --total_steps 20000 --seed 42 \
+  --save_dir outputs/maze15_master_100k/ouro-2x8_d128_h4_s42
 
-# 5. 1D AR 미로 학습 (예: ouro-1x16 obs225)
+# 5. 1D AR 미로 학습 (obs225, 1M)
 python scripts/train_qa_maze_lm.py \
   --arch ouro-1x16 --prompt_format obs225 \
   --dataset_path data/maze15_master_1m.pt \
   --train_size 1000000 --total_steps 40000 --seed 42 \
-  --save_dir outputs/maze15_qa_lm_obs225_1m/ouro-1x16_s42
+  --save_dir outputs/maze15_qa_lm_obs225_1m_40k/ouro-1x16_d128_h4_s42
 
 # 6. 단일 파일 HTML 보고서 재빌드
 python scripts/build_wall_register_html.py
 ```
+
+### 평가 스크립트(`eval_*.py`)용 체크포인트 경로 규칙
+
+아래 `--save_dir` 규칙에 맞춰 3-시드(`s0`, `s42`, `s123`)를 학습해 두면 보고서의 평가 스크립트를 수정 없이 그대로 실행할 수 있습니다.
+
+| 실험 조건 | `--save_dir` 경로 규칙 | 대응 평가 스크립트 |
+| :--- | :--- | :--- |
+| **2D `100k global` (Core-4)** | `outputs/maze15_master_100k/{arch}_d128_h4_s{seed}` | `eval_md_all_3seed.py`, `eval_2d_dual_state_proofs.py` |
+| **2D `100k global` (확장·압축 모델)** | `outputs/maze15_master_100k_regctrl/{arch}_d{dim}_h{h}_s{seed}` | `eval_md_all_3seed.py`, `eval_2d_{basis2,hash2}_full_suite.py` |
+| **2D `100k no_wall / static_wall`** | `outputs/maze15_master_100k_{no_wall,static_wall}/{arch}_d128_h4_s{seed}` | `eval_md_all_3seed.py`, `eval_2d_dual_state_proofs.py` |
+| **2D `100k R=8 / 2D 앵커 R=9`** | `outputs/maze15_master_100k_static_wall_{reg8,grid9}/{arch}_d128_h4_s{seed}` | `eval_md_all_3seed.py`, `eval_sw_grid9_3seed.py` |
+| **2D `1M global`** | `outputs/maze15_master_1m_global/{arch}_d128_h4_s{seed}` | `eval_md_all_3seed.py`, `eval_2d_{basis2,hash2}_full_suite.py` |
+| **2D `wall_target = 0` (`100k` Core-4 / 확장)** | `outputs/maze15_master_100k{_regctrl,}_wall_t0/{arch}_d{dim}_h{h}_s{seed}` | `eval_html_wall_t0_3seed.py`, `eval_2d_{basis2,hash2}_full_suite.py` |
+| **2D `1M wall_target = 0`** | `outputs/maze15_master_1m_global_wall_t0/{arch}_d128_h4_s{seed}` | `eval_html_wall_t0_3seed.py`, `eval_2d_{basis2,hash2}_full_suite.py` |
+| **1D AR `obs225` (`1M`, `40k`)** | `outputs/maze15_qa_lm_obs225_1m_40k/{arch}_d128_h4_s{seed}` | `eval_ar_counterfactual_map_edit.py`, `viz_ar_loop_vs_deep_mechanisms.py` |
 
 > **참고**: 대용량 데이터셋(`data/`)과 학습된 체크포인트(`outputs/maze15_*`)는 Git 용량 제한으로 제외했으며, `scripts/generate_maze_dataset.py`로 동일 스키마의 데이터셋을 바로 생성할 수 있습니다. 보고서의 모든 3-시드 확정 수치는 `outputs/analysis/*.json`에 포함되어 있습니다.

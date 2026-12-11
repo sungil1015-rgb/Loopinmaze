@@ -59,8 +59,9 @@ def load_ckpt(path: Path) -> LoopedMazeTransformer:
 
 
 def sw_dir_for(arch: str, seed: int) -> Path:
-    if seed == 42:
-        return ROOT / f"outputs/maze15_master_100k_static_wall/{arch}_d128_h4_s42"
+    unified = ROOT / f"outputs/maze15_master_100k_static_wall/{arch}_d128_h4_s{seed}"
+    if unified.exists() or seed == 42:
+        return unified
     return ROOT / f"outputs/maze15_master_100k_static_wall_s{seed}/{arch}_d128_h4_s{seed}"
 
 
