@@ -26,6 +26,7 @@ loopinmaze/*
 
 # Core scripts whitelist (training, 3-seed evaluation, figures, HTML builder)
 scripts/*
+!scripts/generate_maze_dataset.py
 !scripts/smoke_test.py
 !scripts/train.py
 !scripts/train_qa_maze_lm.py

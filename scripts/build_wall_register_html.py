@@ -669,11 +669,17 @@ def main() -> None:
     </div>
 
     <div class="callout">
-      <div class="callout-title">기본 용어 안내</div>
+      <div class="callout-title">실험 설정 · 비교 모델 4계열 · 핵심 지표 안내</div>
       <ul>
-        <li><strong>벽(<code>Wall</code>)</strong>: 미로 격자의 벽 칸(토큰 값 <code>0</code>). 출력 손실(loss)을 받지 않는 비출력 공간 토큰.</li>
-        <li><strong>통로(<code>Corridor</code>)</strong>: 벽을 제외한 이동 가능 칸(일반 길 <code>1</code> + 출발 <code>S=2</code> + 도착 <code>G=3</code>).</li>
-        <li><strong>평가 세트(<code>n=4,096</code>, 미로 완전 일치율 <code>Exact%</code>)</strong>: <code>test_id</code>(학습 분포 <code>15×15</code>), <code>ood_d50</code>·<code>ood_d58</code>(최단경로 길이 50·58칸 이상의 어려운 미로), <code>19×19</code>(더 큰 미로 제로샷 평가).</li>
+        <li><strong>2D 병렬 미로 태스크</strong>: 입력은 <code>15×15 = 225</code> 격자 토큰(<code>0=벽</code>, <code>1=통로</code>, <code>2=출발 S</code>, <code>3=도착 G</code>, <code>2D RoPE</code>)이며, 모든 225칸이 최단경로 위인지(<code>0/1</code>) 병렬 분류합니다. <strong><code>Exact%</code></strong>는 통로 칸을 단 한 칸도 안 틀리고 전체 경로를 맞힌 비율입니다.</li>
+        <li><strong>비교 모델 4계열 (<code>D_eff = 16</code>, 기본 <code>dim=128</code>, <code>heads=4</code>)</strong>:
+          (1) <strong>엄격한 루프</strong>(<code>ouro-1x16 0.214M</code>, <code>ouro-2x8 0.427M</code> [행렬 <code>426,752</code>], <code>ouro-4x4 0.854M</code>, 대형 <code>1x16_d512 3.22M</code>, <code>2x8_d384 3.54M</code>: M개 블록을 K회 반복 <code>W<sub>l</sub> = W<sub>l mod M</sub></code>) ·
+          (2) <strong>기저 혼합</strong>(<code>basis2-16 0.431M</code> [행렬 <code>426,752</code>]: 2개 기저의 층별 선형 결합) ·
+          (3) <strong>무작위 깊이 해싱</strong>(<code>hash2-16 0.431M</code> [행렬 <code>426,752</code>]: 2블록 공유 버퍼에서 층마다 고정 무작위 인덱스·부호로 추출, 압축만 동일) ·
+          (4) <strong>비공유 표준</strong>(<code>deep-16_d64 0.85M</code>, <code>deep-16_d128 3.413M</code>: 16개 독립 블록).
+        </li>
+        <li><strong>통제 조건 &amp; 학습·평가</strong>: 벽 3단계(<code>no_wall</code> 삭제 / <code>static_wall</code> 읽기 전용 고정 / <code>global</code> 동적 업데이트), 손실(<code>wall_target=-100</code> 벽 제외 vs <code>0</code> 전 칸 감독), 레지스터(<code>R=8</code> 무위치 vs <code>R=9</code> 2D 앵커). <code>15×15</code> 유일 최단경로 미로(<code>braid_prob=0.15</code>, D4 중복 0건, 학습 <code>d=4..42</code>)에서 <code>AdamW · lr=5e-4 · bs=128 · 20k/40k steps · 3-시드(0,42,123)</code>로 학습하고 <code>test_id</code>·<code>ood_d50</code>·<code>ood_d58</code>·<code>19×19</code> 각 <code>n=4,096</code>에서 평가했습니다.</li>
+        <li><strong>핵심 지표 1줄 풀이</strong>: <code>SharedWall L8</code>(전 층 공통 선형 분류기 8층 점수) · <code>L16 벽 단독 복원</code>(통로 0개 사용 시 벽만으로 미로 복원율) · <code>L8→L16 교차 읽기</code>(8층 분류기를 16층에 그대로 적용) · <code>E_out</code>(1D 출력 축 에너지 비율 cos²θ) · <code>Mean-Ablate @L8</code>(8층 벽만 미로 평균으로 치환 시 낙폭) · <code>+2Δ 국소 조향</code>(8층 비경로 벽 조작 시 인접 통로 반전율) · <code>Rewind L12←L4</code>(12층 레지스터를 4층으로 되감을 시 변화) · <code>Max/Med</code>(통로 L2 노름 최댓값/중앙값).</li>
       </ul>
     </div>
 
