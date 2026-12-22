@@ -199,6 +199,30 @@ class HashedDepthLinear(nn.Module):
         return F.linear(x, self.materialized_weight())
 
 
+class HeadHashedLinear(nn.Module):
+    """Coordinate- and head-aligned depth hashing linear layer: W_l[i, j] = pool[b(l, i, j), i, j].
+
+    Keeps each attention head (Q/K/V and O slice) and each FFN neuron group intact with zero sign
+    flips and zero cross-coordinate scrambling, partitioning layers evenly across B shared buckets
+    in a fixed random non-periodic order (exact iso-param with ouro-Bx(N/B) and basisB-N).
+    """
+
+    def __init__(self, hhash_pools: nn.ParameterDict, role_name: str, bucket_idx: torch.Tensor):
+        super().__init__()
+        self.role_name = role_name
+        self._pool_ref: tuple[nn.ParameterDict] = (hhash_pools,)
+        self.register_buffer("bucket_idx", bucket_idx.to(torch.uint8).contiguous(), persistent=True)
+
+    def materialized_weight(self) -> torch.Tensor:
+        pool = self._pool_ref[0][self.role_name]  # (B, out_features, in_features)
+        if pool.shape[0] == 2:
+            return torch.where(self.bucket_idx.bool(), pool[1], pool[0])
+        return pool.gather(0, self.bucket_idx.long().unsqueeze(0)).squeeze(0)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.linear(x, self.materialized_weight())
+
+
 def _swiglu_hidden_dim(dim: int, multiple_of: int) -> int:
     h = int(2 * (4 * dim) / 3)
     return multiple_of * ((h + multiple_of - 1) // multiple_of)
@@ -215,6 +239,7 @@ class FeedForwardSwiGLU(nn.Module):
         basis_rank: int = 0,
         hash_pools: nn.ParameterDict | None = None,
         hash_mult: int = 0,
+        hhash_specs: dict[str, tuple[nn.ParameterDict, str, torch.Tensor]] | None = None,
         layer_idx: int = 0,
         hash_seed: int = 1337,
     ):
@@ -227,6 +252,9 @@ class FeedForwardSwiGLU(nn.Module):
         elif hash_pools is not None and hash_mult > 0:
             self.w1_w2 = HashedDepthLinear(hash_pools, "w1_w2", 2 * hidden_dim, dim, hash_mult, layer_idx, 2, hash_seed)
             self.w3 = HashedDepthLinear(hash_pools, "w3", dim, hidden_dim, hash_mult, layer_idx, 3, hash_seed)
+        elif hhash_specs is not None:
+            self.w1_w2 = HeadHashedLinear(*hhash_specs["w1_w2"])
+            self.w3 = HeadHashedLinear(*hhash_specs["w3"])
         else:
             self.w1_w2 = nn.Linear(dim, 2 * hidden_dim, bias=False)
             self.w3 = nn.Linear(hidden_dim, dim, bias=False)
@@ -248,6 +276,7 @@ class MultiHeadAttention(nn.Module):
         basis_rank: int = 0,
         hash_pools: nn.ParameterDict | None = None,
         hash_mult: int = 0,
+        hhash_specs: dict[str, tuple[nn.ParameterDict, str, torch.Tensor]] | None = None,
         layer_idx: int = 0,
         hash_seed: int = 1337,
     ):
@@ -262,6 +291,9 @@ class MultiHeadAttention(nn.Module):
         elif hash_pools is not None and hash_mult > 0:
             self.qkv_proj = HashedDepthLinear(hash_pools, "qkv_proj", 3 * dim, dim, hash_mult, layer_idx, 0, hash_seed)
             self.o_proj = HashedDepthLinear(hash_pools, "o_proj", dim, dim, hash_mult, layer_idx, 1, hash_seed)
+        elif hhash_specs is not None:
+            self.qkv_proj = HeadHashedLinear(*hhash_specs["qkv_proj"])
+            self.o_proj = HeadHashedLinear(*hhash_specs["o_proj"])
         else:
             self.qkv_proj = nn.Linear(dim, 3 * dim, bias=False)
             self.o_proj = nn.Linear(dim, dim, bias=False)
@@ -321,6 +353,7 @@ class TransformerBlock(nn.Module):
         basis_rank: int = 0,
         hash_pools: nn.ParameterDict | None = None,
         hash_mult: int = 0,
+        hhash_specs: dict[str, tuple[nn.ParameterDict, str, torch.Tensor]] | None = None,
         layer_idx: int = 0,
         hash_seed: int = 1337,
     ):
@@ -330,13 +363,15 @@ class TransformerBlock(nn.Module):
         self.attn = MultiHeadAttention(
             dim, n_heads, rope,
             basis_pools=basis_pools, basis_rank=basis_rank,
-            hash_pools=hash_pools, hash_mult=hash_mult, layer_idx=layer_idx, hash_seed=hash_seed,
+            hash_pools=hash_pools, hash_mult=hash_mult,
+            hhash_specs=hhash_specs, layer_idx=layer_idx, hash_seed=hash_seed,
         )
         self.ffn_norm = nn.RMSNorm(dim, eps=norm_eps)
         self.ffn = FeedForwardSwiGLU(
             dim, multiple_of=ffn_multiple_of,
             basis_pools=basis_pools, basis_rank=basis_rank,
-            hash_pools=hash_pools, hash_mult=hash_mult, layer_idx=layer_idx, hash_seed=hash_seed,
+            hash_pools=hash_pools, hash_mult=hash_mult,
+            hhash_specs=hhash_specs, layer_idx=layer_idx, hash_seed=hash_seed,
         )
 
     def forward(
@@ -370,20 +405,31 @@ class _BaseMazeTransformer(nn.Module):
         super().__init__()
         self.cfg = cfg
         self.dim = cfg.dim
+        self.bus_dim = int(getattr(cfg, "bus_dim", 0))
+        if self.bus_dim < 0:
+            raise ValueError(f"bus_dim must be >= 0, got {self.bus_dim}")
+        state_dim = self.bus_dim if self.bus_dim > 0 else cfg.dim
+        self.state_dim = state_dim
         self.num_classes = cfg.num_classes
         self.attn_mask_mode = getattr(cfg, "attn_mask_mode", "global")
         self.n_registers = int(getattr(cfg, "n_registers", 0))
         self._spatial_mask_cache: dict[tuple[int, torch.device], torch.Tensor] = {}
-        self.token_embeddings = nn.Embedding(cfg.vocab_size, cfg.dim)
+        self.token_embeddings = nn.Embedding(cfg.vocab_size, state_dim)
         if getattr(cfg, "emb_init_mode", "default") == "ortho_unit":
             nn.init.orthogonal_(self.token_embeddings.weight)
             with torch.no_grad():
                 self.token_embeddings.weight.copy_(F.normalize(self.token_embeddings.weight, dim=-1))
         if self.n_registers > 0:
             # Match N(0, 1) initial norm scale of nn.Embedding so registers & grid tokens share identical RMS scale
-            self.register_tokens = nn.Parameter(torch.randn(1, self.n_registers, cfg.dim))
+            self.register_tokens = nn.Parameter(torch.randn(1, self.n_registers, state_dim))
         else:
             self.register_tokens = None
+        if self.bus_dim > 0:
+            self.bus_in: nn.Linear | None = nn.Linear(self.bus_dim, cfg.dim, bias=False)
+            self.bus_out: nn.Linear | None = nn.Linear(cfg.dim, self.bus_dim, bias=False)
+        else:
+            self.bus_in = None
+            self.bus_out = None
         self.rope = (
             Rotary2DPositionEmbedding(
                 cfg.head_dim,
@@ -393,8 +439,8 @@ class _BaseMazeTransformer(nn.Module):
             if cfg.use_2d_rope
             else None
         )
-        self.norm = nn.RMSNorm(cfg.dim, eps=cfg.norm_eps)
-        self.out_proj = nn.Linear(cfg.dim, cfg.num_classes, bias=False)
+        self.norm = nn.RMSNorm(state_dim, eps=cfg.norm_eps)
+        self.out_proj = nn.Linear(state_dim, cfg.num_classes, bias=False)
 
     def _get_spatial_mask(
         self, seq_len: int, device: torch.device, tokens: torch.Tensor | None = None
@@ -541,6 +587,14 @@ class BasisMazeTransformer(_BaseMazeTransformer):
         super().__init__(cfg)
         self.basis_rank = basis_rank
         self.n_layers = n_layers
+        self.layer_shuffle = bool(cfg.layer_shuffle)
+        self.layer_shuffle_mode = str(cfg.layer_shuffle_mode)
+        self.layer_shuffle_group = int(cfg.layer_shuffle_group)
+        if self.layer_shuffle:
+            if self.layer_shuffle_group < 1 or (n_layers % self.layer_shuffle_group) != 0:
+                raise ValueError(f"layer_shuffle_group ({self.layer_shuffle_group}) must divide n_layers ({n_layers})")
+            if self.layer_shuffle_mode not in ("chunk", "within_stage"):
+                raise ValueError(f"Unsupported layer_shuffle_mode: {self.layer_shuffle_mode!r}")
         hidden_dim = _swiglu_hidden_dim(cfg.dim, cfg.ffn_multiple_of)
         role_shapes = (
             ("qkv_proj", cfg.dim, 3 * cfg.dim),
@@ -583,12 +637,25 @@ class BasisMazeTransformer(_BaseMazeTransformer):
             "w3":       torch.stack([blk.ffn.w3.alpha.detach() for blk in self.layers]),
         }
 
+    def _sample_layer_order(self) -> list[int]:
+        g = self.layer_shuffle_group
+        n_groups = self.n_layers // g
+        if self.layer_shuffle_mode == "chunk":
+            g_perm = torch.randperm(n_groups).tolist()
+            return [gi * g + off for gi in g_perm for off in range(g)]
+        order: list[int] = []
+        for gi in range(n_groups):
+            p = torch.randperm(g).tolist()
+            order.extend(gi * g + off for off in p)
+        return order
+
     def forward(
         self,
         tokens: torch.Tensor,
         return_states: bool = False,
         return_attn: bool = False,
         skip_layers: set[int] | None = None,
+        layer_order: list[int] | tuple[int, ...] | None = None,
     ) -> Any:
         S_grid = tokens.shape[1]
         x = self._embed_with_registers(tokens)
@@ -599,12 +666,28 @@ class BasisMazeTransformer(_BaseMazeTransformer):
         attn_mask = self._get_spatial_mask(S_grid, tokens.device, tokens=tokens)
         states: list[torch.Tensor] = []
         attns: list[torch.Tensor] = []
-        for l_idx, layer in enumerate(self.layers, start=1):
+        if layer_order is not None:
+            order = layer_order
+        elif self.layer_shuffle and self.training:
+            order = self._sample_layer_order()
+        else:
+            order = range(self.n_layers)
+        for l_idx, idx in enumerate(order, start=1):
+            layer = self.layers[idx]
             if skip_layers and l_idx in skip_layers:
                 if return_states:
                     states.append(x)
                 continue
-            if return_attn:
+            if self.bus_dim > 0:
+                assert self.bus_in is not None and self.bus_out is not None
+                x_in = self.bus_in(x)
+                if return_attn:
+                    x_out, aw = layer(x_in, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
+                    attns.append(aw)
+                else:
+                    x_out = layer(x_in, return_attn=False, attn_mask=attn_mask, n_registers=self.n_registers)
+                x = x + self.bus_out(x_out - x_in)
+            elif return_attn:
                 x, aw = layer(x, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
                 attns.append(aw)
             else:
@@ -625,6 +708,14 @@ class DeepMazeTransformer(_BaseMazeTransformer):
     def __init__(self, cfg: ModelConfig, n_layers: int):
         super().__init__(cfg)
         self.n_layers = n_layers
+        self.layer_shuffle = bool(cfg.layer_shuffle)
+        self.layer_shuffle_mode = str(cfg.layer_shuffle_mode)
+        self.layer_shuffle_group = int(cfg.layer_shuffle_group)
+        if self.layer_shuffle:
+            if self.layer_shuffle_group < 1 or (n_layers % self.layer_shuffle_group) != 0:
+                raise ValueError(f"layer_shuffle_group ({self.layer_shuffle_group}) must divide n_layers ({n_layers})")
+            if self.layer_shuffle_mode not in ("chunk", "within_stage"):
+                raise ValueError(f"Unsupported layer_shuffle_mode: {self.layer_shuffle_mode!r}")
         self.layers = nn.ModuleList(
             [
                 TransformerBlock(
@@ -643,12 +734,26 @@ class DeepMazeTransformer(_BaseMazeTransformer):
                 nn.init.zeros_(blk.attn.o_proj.weight)
                 nn.init.zeros_(blk.ffn.w3.weight)
 
+    def _sample_layer_order(self) -> list[int]:
+        g = self.layer_shuffle_group
+        n_groups = self.n_layers // g
+        if self.layer_shuffle_mode == "chunk":
+            g_perm = torch.randperm(n_groups).tolist()
+            return [gi * g + off for gi in g_perm for off in range(g)]
+        # "within_stage": fixed stage order 0..n_groups-1, random permutation inside each stage
+        order: list[int] = []
+        for gi in range(n_groups):
+            p = torch.randperm(g).tolist()
+            order.extend(gi * g + off for off in p)
+        return order
+
     def forward(
         self,
         tokens: torch.Tensor,
         return_states: bool = False,
         return_attn: bool = False,
         skip_layers: set[int] | None = None,
+        layer_order: list[int] | tuple[int, ...] | None = None,
     ) -> Any:
         S_grid = tokens.shape[1]
         x = self._embed_with_registers(tokens)
@@ -659,12 +764,28 @@ class DeepMazeTransformer(_BaseMazeTransformer):
         attn_mask = self._get_spatial_mask(S_grid, tokens.device, tokens=tokens)
         states: list[torch.Tensor] = []
         attns: list[torch.Tensor] = []
-        for l_idx, layer in enumerate(self.layers, start=1):
+        if layer_order is not None:
+            order = layer_order
+        elif self.layer_shuffle and self.training:
+            order = self._sample_layer_order()
+        else:
+            order = range(self.n_layers)
+        for l_idx, idx in enumerate(order, start=1):
+            layer = self.layers[idx]
             if skip_layers and l_idx in skip_layers:
                 if return_states:
                     states.append(x)
                 continue
-            if return_attn:
+            if self.bus_dim > 0:
+                assert self.bus_in is not None and self.bus_out is not None
+                x_in = self.bus_in(x)
+                if return_attn:
+                    x_out, aw = layer(x_in, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
+                    attns.append(aw)
+                else:
+                    x_out = layer(x_in, return_attn=False, attn_mask=attn_mask, n_registers=self.n_registers)
+                x = x + self.bus_out(x_out - x_in)
+            elif return_attn:
                 x, aw = layer(x, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
                 attns.append(aw)
             else:
@@ -691,6 +812,14 @@ class HashMazeTransformer(_BaseMazeTransformer):
         super().__init__(cfg)
         self.hash_mult = hash_mult
         self.n_layers = n_layers
+        self.layer_shuffle = bool(cfg.layer_shuffle)
+        self.layer_shuffle_mode = str(cfg.layer_shuffle_mode)
+        self.layer_shuffle_group = int(cfg.layer_shuffle_group)
+        if self.layer_shuffle:
+            if self.layer_shuffle_group < 1 or (n_layers % self.layer_shuffle_group) != 0:
+                raise ValueError(f"layer_shuffle_group ({self.layer_shuffle_group}) must divide n_layers ({n_layers})")
+            if self.layer_shuffle_mode not in ("chunk", "within_stage"):
+                raise ValueError(f"Unsupported layer_shuffle_mode: {self.layer_shuffle_mode!r}")
         hidden_dim = _swiglu_hidden_dim(cfg.dim, cfg.ffn_multiple_of)
         role_shapes = (
             ("qkv_proj", cfg.dim, 3 * cfg.dim),
@@ -726,12 +855,25 @@ class HashMazeTransformer(_BaseMazeTransformer):
             nn.init.zeros_(self.hash_pools["o_proj"])
             nn.init.zeros_(self.hash_pools["w3"])
 
+    def _sample_layer_order(self) -> list[int]:
+        g = self.layer_shuffle_group
+        n_groups = self.n_layers // g
+        if self.layer_shuffle_mode == "chunk":
+            g_perm = torch.randperm(n_groups).tolist()
+            return [gi * g + off for gi in g_perm for off in range(g)]
+        order: list[int] = []
+        for gi in range(n_groups):
+            p = torch.randperm(g).tolist()
+            order.extend(gi * g + off for off in p)
+        return order
+
     def forward(
         self,
         tokens: torch.Tensor,
         return_states: bool = False,
         return_attn: bool = False,
         skip_layers: set[int] | None = None,
+        layer_order: list[int] | tuple[int, ...] | None = None,
     ) -> Any:
         S_grid = tokens.shape[1]
         x = self._embed_with_registers(tokens)
@@ -742,12 +884,28 @@ class HashMazeTransformer(_BaseMazeTransformer):
         attn_mask = self._get_spatial_mask(S_grid, tokens.device, tokens=tokens)
         states: list[torch.Tensor] = []
         attns: list[torch.Tensor] = []
-        for l_idx, layer in enumerate(self.layers, start=1):
+        if layer_order is not None:
+            order = layer_order
+        elif self.layer_shuffle and self.training:
+            order = self._sample_layer_order()
+        else:
+            order = range(self.n_layers)
+        for l_idx, idx in enumerate(order, start=1):
+            layer = self.layers[idx]
             if skip_layers and l_idx in skip_layers:
                 if return_states:
                     states.append(x)
                 continue
-            if return_attn:
+            if self.bus_dim > 0:
+                assert self.bus_in is not None and self.bus_out is not None
+                x_in = self.bus_in(x)
+                if return_attn:
+                    x_out, aw = layer(x_in, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
+                    attns.append(aw)
+                else:
+                    x_out = layer(x_in, return_attn=False, attn_mask=attn_mask, n_registers=self.n_registers)
+                x = x + self.bus_out(x_out - x_in)
+            elif return_attn:
                 x, aw = layer(x, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
                 attns.append(aw)
             else:
@@ -762,16 +920,290 @@ class HashMazeTransformer(_BaseMazeTransformer):
         return logits
 
 
-def build_model(cfg: ModelConfig) -> LoopedMazeTransformer | BasisMazeTransformer | HashMazeTransformer | DeepMazeTransformer:
+class HeadHashMazeTransformer(_BaseMazeTransformer):
+    """Head-Aligned Depth-Hashed Transformer (hhashM-N, e.g. hhash4-16).
+
+    Matches `head_hash4` from the aligned depth-hashing study: keeps each attention head and FFN
+    neuron group intact (zero sign flips, zero cross-coordinate scrambling) while partitioning
+    layers evenly across M shared buckets in a fixed random non-periodic order. Exact matrix
+    parameter parity with ouro-Mx(N/M) and basisM-N.
+    """
+
+    def __init__(self, cfg: ModelConfig, hash_buckets: int, n_layers: int):
+        super().__init__(cfg)
+        self.hash_buckets = hash_buckets
+        self.n_layers = n_layers
+        self.layer_shuffle = bool(cfg.layer_shuffle)
+        self.layer_shuffle_mode = str(cfg.layer_shuffle_mode)
+        self.layer_shuffle_group = int(cfg.layer_shuffle_group)
+        if self.layer_shuffle:
+            if self.layer_shuffle_group < 1 or (n_layers % self.layer_shuffle_group) != 0:
+                raise ValueError(f"layer_shuffle_group ({self.layer_shuffle_group}) must divide n_layers ({n_layers})")
+            if self.layer_shuffle_mode not in ("chunk", "within_stage", "comp_loop2"):
+                raise ValueError(f"Unsupported layer_shuffle_mode: {self.layer_shuffle_mode!r}")
+            if self.layer_shuffle_mode == "comp_loop2" and (hash_buckets != 2 or n_layers % 2 != 0):
+                raise ValueError(f"comp_loop2 requires hash_buckets==2 and even n_layers, got B={hash_buckets}, N={n_layers}")
+        hidden_dim = _swiglu_hidden_dim(cfg.dim, cfg.ffn_multiple_of)
+        role_shapes = (
+            ("qkv_proj", cfg.dim, 3 * cfg.dim),
+            ("o_proj", cfg.dim, cfg.dim),
+            ("w1_w2", cfg.dim, 2 * hidden_dim),
+            ("w3", hidden_dim, cfg.dim),
+        )
+        self.hhash_pools = nn.ParameterDict()
+        per_layer_specs: list[dict[str, tuple[nn.ParameterDict, str, torch.Tensor]]] = [{} for _ in range(n_layers)]
+        g = torch.Generator(device="cpu").manual_seed(int(cfg.hash_seed))
+
+        for role_name, inf, outf in role_shapes:
+            pool = nn.Parameter(torch.empty(hash_buckets, outf, inf))
+            bound = 1.0 / math.sqrt(inf)
+            nn.init.uniform_(pool, -bound, bound)
+            self.hhash_pools[role_name] = pool
+
+            n_groups = math.gcd(hidden_dim, cfg.n_heads) if role_name in ("w1_w2", "w3") else cfg.n_heads
+            if self.layer_shuffle and self.layer_shuffle_mode == "comp_loop2":
+                n_pairs = n_layers // 2
+                hb_even = torch.randint(0, 2, (n_pairs, n_groups), generator=g, dtype=torch.uint8)
+                hb = torch.stack([hb_even, 1 - hb_even], dim=1).reshape(n_layers, n_groups).contiguous()
+            else:
+                keys = torch.rand(n_layers, n_groups, generator=g)
+                hb = (keys.argsort(dim=0) % hash_buckets).to(torch.uint8)  # (n_layers, n_groups)
+
+            if role_name == "qkv_proj":
+                hd = cfg.dim // cfg.n_heads
+                b_ids = hb.view(n_layers, 1, cfg.n_heads, 1, 1).expand(n_layers, 3, cfg.n_heads, hd, inf).reshape(n_layers, outf, inf).contiguous()
+            elif role_name == "o_proj":
+                hd = cfg.dim // cfg.n_heads
+                b_ids = hb.view(n_layers, 1, cfg.n_heads, 1).expand(n_layers, outf, cfg.n_heads, hd).reshape(n_layers, outf, inf).contiguous()
+            elif role_name == "w1_w2":
+                gsz = hidden_dim // n_groups
+                b_ids = hb.view(n_layers, 1, n_groups, 1, 1).expand(n_layers, 2, n_groups, gsz, inf).reshape(n_layers, outf, inf).contiguous()
+            else:  # "w3"
+                gsz = hidden_dim // n_groups
+                b_ids = hb.view(n_layers, 1, n_groups, 1).expand(n_layers, outf, n_groups, gsz).reshape(n_layers, outf, inf).contiguous()
+
+            for li in range(n_layers):
+                per_layer_specs[li][role_name] = (self.hhash_pools, role_name, b_ids[li])
+
+        self.layers = nn.ModuleList(
+            [
+                TransformerBlock(
+                    dim=cfg.dim,
+                    n_heads=cfg.n_heads,
+                    ffn_multiple_of=cfg.ffn_multiple_of,
+                    rope=self.rope,
+                    norm_eps=cfg.norm_eps,
+                    drop_path=cfg.drop_path_rate,
+                    hhash_specs=per_layer_specs[li],
+                    layer_idx=li,
+                    hash_seed=cfg.hash_seed,
+                )
+                for li in range(n_layers)
+            ]
+        )
+        if cfg.zero_init:
+            nn.init.zeros_(self.hhash_pools["o_proj"])
+            nn.init.zeros_(self.hhash_pools["w3"])
+
+        # Non-persistent stacked bucket buffers for static-graph torch.compile (0 recompiles under layer_shuffle!)
+        self.register_buffer("_bidx_qkv", torch.empty(0, dtype=torch.uint8), persistent=False)
+        self.register_buffer("_bidx_o", torch.empty(0, dtype=torch.uint8), persistent=False)
+        self.register_buffer("_bidx_w12", torch.empty(0, dtype=torch.uint8), persistent=False)
+        self.register_buffer("_bidx_w3", torch.empty(0, dtype=torch.uint8), persistent=False)
+        self._sync_stacked_bidx()
+
+    def _sync_stacked_bidx(self) -> None:
+        self._bidx_qkv = torch.stack([l.attn.qkv_proj.bucket_idx for l in self.layers], dim=0).contiguous()
+        self._bidx_o = torch.stack([l.attn.o_proj.bucket_idx for l in self.layers], dim=0).contiguous()
+        self._bidx_w12 = torch.stack([l.ffn.w1_w2.bucket_idx for l in self.layers], dim=0).contiguous()
+        self._bidx_w3 = torch.stack([l.ffn.w3.bucket_idx for l in self.layers], dim=0).contiguous()
+
+    def _load_from_state_dict(self, *args: Any, **kwargs: Any) -> None:
+        super()._load_from_state_dict(*args, **kwargs)
+        self._sync_stacked_bidx()
+
+    def _sample_layer_order_tensor(self, device: torch.device) -> torch.Tensor:
+        if self.layer_shuffle_mode == "comp_loop2":
+            n_pairs = self.n_layers // 2
+            p = torch.randint(0, n_pairs, (1,), device=device)
+            flip = torch.randint(0, 2, (1,), device=device)
+            first = 2 * p + flip
+            second = 2 * p + (1 - flip)
+            return torch.cat([first, second], dim=0).repeat(n_pairs)
+        g = self.layer_shuffle_group
+        n_groups = self.n_layers // g
+        if self.layer_shuffle_mode == "chunk":
+            if g == 1:
+                return torch.randperm(self.n_layers, device=device)
+            g_perm = torch.randperm(n_groups, device=device)
+            offs = torch.arange(g, device=device)
+            return (g_perm.unsqueeze(1) * g + offs.unsqueeze(0)).reshape(-1)
+        # within_stage
+        g_idx = torch.arange(n_groups, device=device).unsqueeze(1) * g
+        inner = torch.argsort(torch.rand(n_groups, g, device=device), dim=1)
+        return (g_idx + inner).reshape(-1)
+
+    def _materialize_stacked(self, role: str, bidx: torch.Tensor) -> torch.Tensor:
+        pool = self.hhash_pools[role]  # (B, out, in)
+        if pool.shape[0] == 2:
+            return torch.where(bidx.bool(), pool[1].unsqueeze(0), pool[0].unsqueeze(0))
+        # General B > 2: gather along bucket dim 0 for each layer in bidx (N, out, in)
+        B_n, out_f, in_f = pool.shape
+        N = bidx.shape[0]
+        return pool.unsqueeze(0).expand(N, B_n, out_f, in_f).gather(1, bidx.long().unsqueeze(1)).squeeze(1)
+
+    def _forward_compiled_fast(
+        self,
+        tokens: torch.Tensor,
+        order_t: torch.Tensor,
+    ) -> torch.Tensor:
+        """Static-graph forward over tensor layer permutation order_t (zero Python indexing / zero dynamo recompiles)."""
+        B, S_grid = tokens.shape
+        x = self._embed_with_registers(tokens)
+        S_tot = x.shape[1]
+        D = self.cfg.dim
+        n_heads = self.cfg.n_heads
+        head_dim = D // n_heads
+        eps = self.cfg.norm_eps
+        n_reg = self.n_registers
+
+        static_wall = self.attn_mask_mode == "static_wall"
+        if static_wall:
+            e0 = x
+            is_wall = self._wall_mask_with_registers(tokens)
+        attn_mask = self._get_spatial_mask(S_grid, tokens.device, tokens=tokens)
+
+        attn_norms = torch.stack([l.attn_norm.weight for l in self.layers], dim=0)[order_t]
+        ffn_norms = torch.stack([l.ffn_norm.weight for l in self.layers], dim=0)[order_t]
+        w_qkv_all = self._materialize_stacked("qkv_proj", self._bidx_qkv[order_t])
+        w_o_all = self._materialize_stacked("o_proj", self._bidx_o[order_t])
+        w_12_all = self._materialize_stacked("w1_w2", self._bidx_w12[order_t])
+        w_3_all = self._materialize_stacked("w3", self._bidx_w3[order_t])
+
+        for step_i in range(self.n_layers):
+            h = F.rms_norm(x, (D,), attn_norms[step_i], eps)
+            q, k, v = F.linear(h, w_qkv_all[step_i]).chunk(3, dim=-1)
+            q = q.view(B, S_tot, n_heads, head_dim).transpose(1, 2)
+            k = k.view(B, S_tot, n_heads, head_dim).transpose(1, 2)
+            v = v.view(B, S_tot, n_heads, head_dim).transpose(1, 2)
+            if self.rope is not None:
+                q = self.rope(q, n_registers=n_reg)
+                k = self.rope(k, n_registers=n_reg)
+            out = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask, is_causal=False)
+            out = out.transpose(1, 2).contiguous().view(B, S_tot, D)
+            x = x + F.linear(out, w_o_all[step_i])
+
+            h2 = F.rms_norm(x, (D,), ffn_norms[step_i], eps)
+            w1, w2 = F.linear(h2, w_12_all[step_i]).chunk(2, dim=-1)
+            x = x + F.linear(F.silu(w1) * w2, w_3_all[step_i])
+
+            if static_wall:
+                x = torch.where(is_wall, e0, x)
+
+        return self.readout(x[:, :S_grid])
+
+    def _sample_layer_order(self) -> list[int]:
+        if self.layer_shuffle_mode == "comp_loop2":
+            n_pairs = self.n_layers // 2
+            p = int(torch.randint(0, n_pairs, (1,)).item())
+            flip = int(torch.randint(0, 2, (1,)).item())
+            pair = [2 * p + 1, 2 * p] if flip else [2 * p, 2 * p + 1]
+            return pair * n_pairs
+        g = self.layer_shuffle_group
+        n_groups = self.n_layers // g
+        if self.layer_shuffle_mode == "chunk":
+            g_perm = torch.randperm(n_groups).tolist()
+            return [gi * g + off for gi in g_perm for off in range(g)]
+        order: list[int] = []
+        for gi in range(n_groups):
+            p = torch.randperm(g).tolist()
+            order.extend(gi * g + off for off in p)
+        return order
+
+    def forward(
+        self,
+        tokens: torch.Tensor,
+        return_states: bool = False,
+        return_attn: bool = False,
+        skip_layers: set[int] | None = None,
+        layer_order: list[int] | tuple[int, ...] | None = None,
+    ) -> Any:
+        # Fast static-graph path (enables full torch.compile with 0 recompiles even under 16! layer_shuffle)
+        if (
+            not return_states
+            and not return_attn
+            and skip_layers is None
+            and layer_order is None
+            and self.bus_dim == 0
+            and self.cfg.drop_path_rate == 0.0
+        ):
+            if self.layer_shuffle and self.training:
+                order_t = self._sample_layer_order_tensor(tokens.device)
+            elif self.layer_shuffle and self.layer_shuffle_mode == "comp_loop2":
+                order_t = torch.tensor([0, 1] * (self.n_layers // 2), device=tokens.device, dtype=torch.long)
+            else:
+                order_t = torch.arange(self.n_layers, device=tokens.device, dtype=torch.long)
+            return self._forward_compiled_fast(tokens, order_t)
+
+        S_grid = tokens.shape[1]
+        x = self._embed_with_registers(tokens)
+        static_wall = self.attn_mask_mode == "static_wall"
+        if static_wall:
+            e0 = x
+            is_wall = self._wall_mask_with_registers(tokens)
+        attn_mask = self._get_spatial_mask(S_grid, tokens.device, tokens=tokens)
+        states: list[torch.Tensor] = []
+        attns: list[torch.Tensor] = []
+        if layer_order is not None:
+            order = layer_order
+        elif self.layer_shuffle and self.training:
+            order = self._sample_layer_order()
+        elif self.layer_shuffle and self.layer_shuffle_mode == "comp_loop2":
+            order = [0, 1] * (self.n_layers // 2)
+        else:
+            order = range(self.n_layers)
+        for l_idx, idx in enumerate(order, start=1):
+            layer = self.layers[idx]
+            if skip_layers and l_idx in skip_layers:
+                if return_states:
+                    states.append(x)
+                continue
+            if self.bus_dim > 0:
+                assert self.bus_in is not None and self.bus_out is not None
+                x_in = self.bus_in(x)
+                if return_attn:
+                    x_out, aw = layer(x_in, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
+                    attns.append(aw)
+                else:
+                    x_out = layer(x_in, return_attn=False, attn_mask=attn_mask, n_registers=self.n_registers)
+                x = x + self.bus_out(x_out - x_in)
+            elif return_attn:
+                x, aw = layer(x, return_attn=True, attn_mask=attn_mask, n_registers=self.n_registers)
+                attns.append(aw)
+            else:
+                x = layer(x, return_attn=False, attn_mask=attn_mask, n_registers=self.n_registers)
+            if static_wall:
+                x = torch.where(is_wall, e0, x)
+            if return_states:
+                states.append(x)
+        logits = self.readout(x[:, :S_grid])
+        if return_states or return_attn:
+            return {"logits": logits, "states": states, "attns": attns}
+        return logits
+
+
+def build_model(cfg: ModelConfig) -> LoopedMazeTransformer | BasisMazeTransformer | HashMazeTransformer | HeadHashMazeTransformer | DeepMazeTransformer:
     mtype, a, b = cfg.parse_arch()
     if mtype == "looped":
         if cfg.drop_path_rate > 0.0:
-            raise ValueError("drop_path_rate is only supported for untied deep-N / basisM-N / hashM-N models")
+            raise ValueError("drop_path_rate is only supported for untied deep-N / basisM-N / hashM-N / hhashM-N models")
         return LoopedMazeTransformer(cfg, n_recurrent_layers=a, K_max=b)
     if mtype == "basis":
         return BasisMazeTransformer(cfg, basis_rank=a, n_layers=b)
     if mtype == "hash":
         return HashMazeTransformer(cfg, hash_mult=a, n_layers=b)
+    if mtype == "hhash":
+        return HeadHashMazeTransformer(cfg, hash_buckets=a, n_layers=b)
     return DeepMazeTransformer(cfg, n_layers=a)
 
 

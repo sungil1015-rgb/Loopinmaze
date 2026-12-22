@@ -50,6 +50,9 @@ scripts/*
 
 # Outputs whitelist (exclude checkpoints & exploratory folders; keep cited HTML/figures/JSONs)
 outputs/*
+!outputs/reports/
+outputs/reports/*
+!outputs/reports/core9_unified_findings.md
 !outputs/analysis/
 outputs/analysis/*
 !outputs/analysis/loop_wall_register_report.html

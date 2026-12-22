@@ -28,6 +28,10 @@ def parse_args() -> tuple[ModelConfig, TrainConfig]:
     p.add_argument("--register_pos_mode", choices=["none", "grid"], default="none")
     p.add_argument("--no_zero_init", action="store_true")
     p.add_argument("--drop_path_rate", type=float, default=0.0)
+    p.add_argument("--layer_shuffle", action="store_true", help="Randomly permute layer execution order each training step (deep-N)")
+    p.add_argument("--layer_shuffle_mode", choices=["chunk", "within_stage", "comp_loop2"], default="chunk")
+    p.add_argument("--layer_shuffle_group", type=int, default=1)
+    p.add_argument("--bus_dim", type=int, default=0, help="Optional shared narrow residual bus width (0 = disabled)")
 
     # Data & output (specify --band OR explicit --dataset_path)
     p.add_argument("--band", choices=list(DIFFICULTY_BANDS.keys()), default=None, help="Shortcut for 5 standard 15x15 bands")
@@ -50,7 +54,8 @@ def parse_args() -> tuple[ModelConfig, TrainConfig]:
     p.add_argument("--no_compile", action="store_true")
     p.add_argument("--loop_loss_mode", choices=["final", "random_depth", "multistep"], default="final")
     p.add_argument("--loop_min_k", type=int, default=4)
-    p.add_argument("--wall_loss_target", type=int, default=-100, help="-100 = ignore walls (default); 0 = supervise walls as class 0")
+    p.add_argument("--wall_loss_target", type=int, default=0, help="0 = supervise walls as class 0 (default); -100 = ignore walls")
+    p.add_argument("--layer_cos_weight", type=float, default=0.0, help="Adjacent-layer cosine penalty weight (0 = disabled)")
 
     # Logging & reproducibility
     p.add_argument("--log_interval", type=int, default=2000)
@@ -86,6 +91,10 @@ def parse_args() -> tuple[ModelConfig, TrainConfig]:
         register_pos_mode=args.register_pos_mode,
         zero_init=not args.no_zero_init,
         drop_path_rate=args.drop_path_rate,
+        layer_shuffle=args.layer_shuffle,
+        layer_shuffle_mode=args.layer_shuffle_mode,
+        layer_shuffle_group=args.layer_shuffle_group,
+        bus_dim=args.bus_dim,
     )
     tcfg = TrainConfig(
         dataset_path=ds_path,
@@ -106,6 +115,7 @@ def parse_args() -> tuple[ModelConfig, TrainConfig]:
         loop_loss_mode=args.loop_loss_mode,
         loop_min_k=args.loop_min_k,
         wall_loss_target=args.wall_loss_target,
+        layer_cos_weight=args.layer_cos_weight,
         log_interval=args.log_interval,
         eval_interval=args.eval_interval,
         ckpt_interval=args.ckpt_interval,

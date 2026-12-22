@@ -43,6 +43,10 @@ class ModelConfig:
     register_pos_mode: str = "none"  # "none" (positionless) | "grid" (m*m spatial anchors with 2D RoPE)
     zero_init: bool = True
     drop_path_rate: float = 0.0  # Optional Stochastic Depth for deep-N / basisM-N / hashM-N
+    layer_shuffle: bool = False  # Randomly permute layer execution order each training step (deep-N)
+    layer_shuffle_mode: str = "chunk"  # "chunk" (shuffle M-layer blocks globally) | "within_stage" (shuffle inside fixed M-layer stages) | "comp_loop2" (hhash2 complement-pair 2x(N/2) stochastic loop)
+    layer_shuffle_group: int = 1  # Group size M dividing n_layers (1=full 16!, 2=2x8 blocks, 4=4x4 blocks)
+    bus_dim: int = 0  # Optional shared narrow residual bus width (0 = disabled, standard dim)
     norm_eps: float = 1e-5
     hash_seed: int = 1337
 
@@ -51,6 +55,7 @@ class ModelConfig:
           - ('looped', n_recurrent_layers, K_max) for 'ouro-LxK'
           - ('basis',  basis_rank, n_layers)      for 'basisM-N'
           - ('hash',   hash_mult,  n_layers)      for 'hashM-N'
+          - ('hhash',  hash_buckets, n_layers)    for 'hhashM-N'
           - ('untied', n_layers, 1)               for 'deep-N'
         """
         m_ouro = re.fullmatch(r"ouro-(\d+)x(\d+)", self.arch)
@@ -62,12 +67,16 @@ class ModelConfig:
         m_hash = re.fullmatch(r"hash(\d+)-(\d+)", self.arch)
         if m_hash:
             return "hash", int(m_hash.group(1)), int(m_hash.group(2))
+        m_hhash = re.fullmatch(r"hhash(\d+)-(\d+)", self.arch)
+        if m_hhash:
+            return "hhash", int(m_hhash.group(1)), int(m_hhash.group(2))
         m_deep = re.fullmatch(r"deep-(\d+)", self.arch)
         if m_deep:
             return "untied", int(m_deep.group(1)), 1
         raise ValueError(
             f"Unsupported arch {self.arch!r}. Use 'ouro-LxK' (e.g. ouro-2x8, ouro-4x4), "
-            f"'basisM-N' (e.g. basis2-16), 'hashM-N' (e.g. hash2-16), or 'deep-N' (e.g. deep-16)."
+            f"'basisM-N' (e.g. basis4-16), 'hashM-N' (e.g. hash2-16), "
+            f"'hhashM-N' (e.g. hhash4-16), or 'deep-N' (e.g. deep-16)."
         )
 
     @property
@@ -81,7 +90,7 @@ class ModelConfig:
         mtype, a, b = self.parse_arch()
         if mtype == "looped":
             return a * b
-        if mtype in ("basis", "hash"):
+        if mtype in ("basis", "hash", "hhash"):
             return b
         return a
 
@@ -118,7 +127,8 @@ class TrainConfig:
     # Loop-specific training loss
     loop_loss_mode: LoopLossMode = "final"
     loop_min_k: int = 4
-    wall_loss_target: int = -100  # -100 = ignore wall tokens (default); 0 = supervise walls as OFF_PATH (class 0)
+    wall_loss_target: int = 0  # 0 = supervise walls as OFF_PATH (class 0, default); -100 = ignore wall tokens
+    layer_cos_weight: float = 0.0  # Optional adjacent-layer cosine penalty lambda * mean(1 - cos(h_l, h_{l+1}))
 
     # Logging, eval & checkpoints
     log_interval: int = 2000

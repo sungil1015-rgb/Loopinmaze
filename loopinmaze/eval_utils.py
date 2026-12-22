@@ -60,6 +60,8 @@ def evaluate_split(
     use_bf16: bool = True,
     K: int | None = None,
     num_classes: int = 2,
+    wall_loss_target: int = -100,
+    check_conn: bool | None = None,
 ) -> dict[str, Any]:
     """Evaluate a MazeSplit and return Exact / Conn / F1 + CE loss."""
     was_training = model.training
@@ -67,6 +69,7 @@ def evaluate_split(
     N = len(split)
     g = split.grid_size
     path_cls = 2 if num_classes == 3 else 1
+    do_conn = bool(int(split.tokens.max().item()) <= 3) if check_conn is None else bool(check_conn)
     ctx = torch.amp.autocast("cuda", dtype=torch.bfloat16) if (use_bf16 and device.type == "cuda") else nullcontext()
 
     exact_cnt = 0
@@ -81,6 +84,8 @@ def evaluate_split(
         en = min(st + batch_size, N)
         xb = split.tokens[st:en].to(device, dtype=torch.long)
         yb = split.targets[st:en].to(device, dtype=torch.long)
+        if wall_loss_target >= 0:
+            yb = torch.where(xb == 0, torch.full_like(yb, wall_loss_target), yb)
         with ctx:
             logits = model(xb, K=K) if (is_looped and K is not None) else model(xb)
             lg = logits[..., :num_classes]
@@ -99,15 +104,16 @@ def evaluate_split(
         fp += int((~t_pos & p_pos).sum().item())
         fn += int((t_pos & ~p_pos).sum().item())
 
-        # Fast path: Exact samples are automatically connected; only BFS non-exact samples!
-        conn_cnt += int(exact_mask.sum().item())
-        non_exact_idxs = (~exact_mask).nonzero(as_tuple=False).flatten().tolist()
-        if non_exact_idxs:
-            tok_cpu = split.tokens[st:en]
-            pred_cpu = preds.cpu()
-            for j in non_exact_idxs:
-                if is_s_to_g_connected(tok_cpu[j].tolist(), pred_cpu[j].tolist(), g, num_classes=num_classes):
-                    conn_cnt += 1
+        if do_conn:
+            # Fast path: Exact samples are automatically connected; only BFS non-exact samples!
+            conn_cnt += int(exact_mask.sum().item())
+            non_exact_idxs = (~exact_mask).nonzero(as_tuple=False).flatten().tolist()
+            if non_exact_idxs:
+                tok_cpu = split.tokens[st:en]
+                pred_cpu = preds.cpu()
+                for j in non_exact_idxs:
+                    if is_s_to_g_connected(tok_cpu[j].tolist(), pred_cpu[j].tolist(), g, num_classes=num_classes):
+                        conn_cnt += 1
 
     if was_training:
         model.train()
@@ -116,7 +122,7 @@ def evaluate_split(
     return {
         "n": N,
         "exact": round(exact_cnt / N * 100.0, 2),
-        "conn": round(conn_cnt / N * 100.0, 2),
+        "conn": round(conn_cnt / N * 100.0, 2) if do_conn else None,
         "f1": round(f1, 2),
         "loss": round(loss_sum / max(1, valid_tok_sum), 5),
     }

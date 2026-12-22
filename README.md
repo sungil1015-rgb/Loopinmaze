@@ -20,11 +20,11 @@
 
 ## 2. 보고서 바로가기
 
-1. **2D 병렬 미로 보고서** *(벽 작업 메모리 · 무위치 레지스터 `R=8` · 전 토큰 감독 `wall_target=0` · 동파라미터 3자 비교)*
-   - 마크다운: [LOOP_WALL_REGISTER_FINDINGS.md](LOOP_WALL_REGISTER_FINDINGS.md)
-   - 단일 파일 HTML(그림 내장): [outputs/analysis/loop_wall_register_report.html](outputs/analysis/loop_wall_register_report.html) · GitHub Pages용: [docs/index.html](docs/index.html)
-2. **1D 자기회귀(AR) 미로 보고서** *(층별 내부 계산 순서 · 인과 차단 · 반사실적 1칸 지도 편집 · 실패 기록)*
-   - 마크다운: [AR_MAZE_LOOP_MECHANISM_FINDINGS.md](AR_MAZE_LOOP_MECHANISM_FINDINGS.md)
+- **최신 표준 모델 & 저장소 인덱스 (Core-8)**: [CORE_MODELS.md](CORE_MODELS.md)
+- **최신 통합 연구 보고서**: [outputs/reports/core9_unified_findings.md](outputs/reports/core9_unified_findings.md)
+- **아카이브 초기 3-시드 보고서**
+  1. 2D 병렬 미로 보고서: [docs/archive/LOOP_WALL_REGISTER_FINDINGS.md](docs/archive/LOOP_WALL_REGISTER_FINDINGS.md) · 단일 파일 HTML (GitHub Pages용): [docs/index.html](docs/index.html)
+  2. 1D 자기회귀(AR) 미로 보고서: [docs/archive/AR_MAZE_LOOP_MECHANISM_FINDINGS.md](docs/archive/AR_MAZE_LOOP_MECHANISM_FINDINGS.md)
 
 *(GitHub `Settings → Pages → Branch: main / docs`를 켜면 `docs/index.html`을 웹 페이지로 바로 볼 수 있습니다.)*
 
@@ -70,27 +70,26 @@
 ```text
 loopinmaze/
 ├── README.md
-├── LOOP_WALL_REGISTER_FINDINGS.md          # 2D 병렬 미로 최종 보고서 (3-시드)
-├── AR_MAZE_LOOP_MECHANISM_FINDINGS.md      # 1D AR 미로 최종 보고서 (3-시드)
+├── CORE_MODELS.md                          # 표준 Core-8 모델 & 체크포인트 인덱스
 ├── requirements.txt                        # 최소 의존성 (torch, numpy, matplotlib)
 ├── docs/
-│   └── index.html                          # GitHub Pages용 단일 파일 HTML 보고서
+│   ├── index.html                          # GitHub Pages용 단일 파일 HTML 보고서
+│   └── archive/                            # 초기 3-시드 보고서 및 구 문서 보관
 ├── loopinmaze/                             # 핵심 모델 · 데이터 · 학습 라이브러리
 │   ├── config.py                           # ModelConfig, TrainConfig, 아키텍처 파싱
-│   ├── model.py                            # 2D Loop / Basis / Hash / Untied + 2D RoPE + Register
-│   ├── qa_maze_lm.py                       # 1D AR Loop / Basis / Hash / Untied + obs225 + RoPE
+│   ├── model.py                            # 2D Loop / Basis / Hash / HHash / Untied + 2D RoPE + Register
+│   ├── qa_maze_lm.py                       # 1D AR Loop / Basis / Hash / HHash / Untied + obs225 + RoPE
 │   ├── data.py                             # 미로 데이터 로더 및 GPU 상주 배치
 │   ├── trainer.py                          # 2D 병렬 미로 학습 루프
-│   └── eval_utils.py                       # 미로 Exact-Match 및 지표 계산
-├── scripts/                                # 데이터 생성 · 학습 · 3-시드 평가 · 시각화 · HTML
+│   └── eval_utils.py                       # 미로 Exact-Match / Conn / F1 평가 유틸
+├── scripts/                                # 데이터 생성 · 스모크 테스트 · 학습 · 평가 · 시각화
 │   ├── generate_maze_dataset.py            # 독립 실행 미로 데이터셋 생성기 (quick/100k/1m)
-│   ├── smoke_test.py                       # 모델 구조/속도 최소 검증 (데이터셋 불필요)
+│   ├── smoke_test.py                       # Core-8 2D/AR · evaluate_split 최소 검증 (데이터셋 불필요)
 │   ├── train.py                            # 2D 병렬 미로 학습 엔트리포인트
-│   ├── train_qa_maze_lm.py                 # 1D AR 미로 학습 엔트리포인트
-│   ├── eval_*.py / analyze_*.py            # 2D 및 1D AR 3-시드 평가·인과 개입 스크립트
-│   ├── viz_*.py                            # 보고서 수록 그림 생성 스크립트 4종
-│   └── build_wall_register_html.py         # 단일 파일 HTML 보고서 재빌드
-└── outputs/analysis/                       # 보고서 수록 HTML, PNG 7종, 3-시드 확정 JSON 13종
+│   └── train_qa_maze_lm.py                 # 1D AR 미로 학습 엔트리포인트
+└── outputs/
+    ├── reports/core9_unified_findings.md   # 최신 통합 연구 보고서
+    └── analysis/                           # 분석 JSON 결과
 ```
 
 ---

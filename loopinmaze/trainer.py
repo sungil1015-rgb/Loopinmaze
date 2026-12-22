@@ -36,6 +36,10 @@ def cosine_lr(step: int, total_steps: int, warmup_steps: int, base_lr: float, mi
     return base_lr * (min_lr_ratio + (1.0 - min_lr_ratio) * 0.5 * (1.0 + math.cos(math.pi * prog)))
 
 
+def _fmt_conn(c: float | None, precision: int = 1) -> str:
+    return f"{c:.{precision}f}" if c is not None else "n/a"
+
+
 def unwrap_model(m: nn.Module) -> nn.Module:
     return getattr(m, "_orig_mod", m)
 
@@ -159,8 +163,21 @@ def train(model_cfg: ModelConfig, train_cfg: TrainConfig) -> dict[str, Any]:
                 else:
                     raise ValueError(f"Unsupported loop_loss_mode: {train_cfg.loop_loss_mode}")
             else:
-                logits = model(x)
-                loss = F.cross_entropy(logits.reshape(-1, num_classes), y_loss.reshape(-1), ignore_index=-100)
+                if train_cfg.layer_cos_weight > 0.0:
+                    out = model(x, return_states=True)
+                    logits, states = out["logits"], out["states"]
+                    ce_loss = F.cross_entropy(logits.reshape(-1, num_classes), y_loss.reshape(-1), ignore_index=-100)
+                    S_grid = x.shape[1]
+                    cos_pen = sum(
+                        1.0 - F.cosine_similarity(
+                            states[i][:, :S_grid].float(), states[i + 1][:, :S_grid].float(), dim=-1
+                        ).mean()
+                        for i in range(len(states) - 1)
+                    ) / max(1, len(states) - 1)
+                    loss = ce_loss + train_cfg.layer_cos_weight * cos_pen
+                else:
+                    logits = model(x)
+                    loss = F.cross_entropy(logits.reshape(-1, num_classes), y_loss.reshape(-1), ignore_index=-100)
 
         loss.backward()
         grad_norm_t = (
@@ -189,11 +206,28 @@ def train(model_cfg: ModelConfig, train_cfg: TrainConfig) -> dict[str, Any]:
             steps_since_log = 0
 
         if step % train_cfg.eval_interval == 0 or step == train_cfg.total_steps:
-            val_m = evaluate_split(model, val_split, device, use_bf16=use_bf16, num_classes=num_classes)
-            tr_sub_m = evaluate_split(model, train_split.slice(512), device, use_bf16=use_bf16, num_classes=num_classes)
+            do_conn = model_cfg.vocab_size <= 4
+            val_m = evaluate_split(
+                model,
+                val_split,
+                device,
+                use_bf16=use_bf16,
+                num_classes=num_classes,
+                wall_loss_target=train_cfg.wall_loss_target,
+                check_conn=do_conn,
+            )
+            tr_sub_m = evaluate_split(
+                model,
+                train_split.slice(512),
+                device,
+                use_bf16=use_bf16,
+                num_classes=num_classes,
+                wall_loss_target=train_cfg.wall_loss_target,
+                check_conn=do_conn,
+            )
             print(
-                f"  EVAL step={step} | train_sub={tr_sub_m['exact']:.1f}/{tr_sub_m['conn']:.1f}/{tr_sub_m['f1']:.1f} "
-                f"| val_id={val_m['exact']:.1f}/{val_m['conn']:.1f}/{val_m['f1']:.1f} (loss={val_m['loss']:.5f})",
+                f"  EVAL step={step} | train_sub={tr_sub_m['exact']:.1f}/{_fmt_conn(tr_sub_m['conn'])}/{tr_sub_m['f1']:.1f} "
+                f"| val_id={val_m['exact']:.1f}/{_fmt_conn(val_m['conn'])}/{val_m['f1']:.1f} (loss={val_m['loss']:.5f})",
                 flush=True,
             )
             with metrics_path.open("a") as mf:
@@ -208,7 +242,7 @@ def train(model_cfg: ModelConfig, train_cfg: TrainConfig) -> dict[str, Any]:
                     save_dir / "checkpoint_best_val.pt",
                 )
                 print(
-                    f"  [BEST VAL] step={step} exact={val_m['exact']:.2f}% conn={val_m['conn']:.2f}% f1={val_m['f1']:.2f}%",
+                    f"  [BEST VAL] step={step} exact={val_m['exact']:.2f}% conn={_fmt_conn(val_m['conn'], 2)}% f1={val_m['f1']:.2f}%",
                     flush=True,
                 )
 
@@ -229,15 +263,22 @@ def train(model_cfg: ModelConfig, train_cfg: TrainConfig) -> dict[str, Any]:
     if train_cfg.blind_test and test_splits:
         ck = torch.load(save_dir / "checkpoint_best_val.pt", map_location=device, weights_only=False)
         base_model.load_state_dict(ck["model"])
+        do_conn = model_cfg.vocab_size <= 4
         for tname, tsp in test_splits.items():
             summary["best_val_test"][tname] = evaluate_split(
-                base_model, tsp, device, use_bf16=use_bf16, num_classes=num_classes
+                base_model,
+                tsp,
+                device,
+                use_bf16=use_bf16,
+                num_classes=num_classes,
+                wall_loss_target=train_cfg.wall_loss_target,
+                check_conn=do_conn,
             )
         (save_dir / "fair_test_eval.json").write_text(json.dumps(summary, indent=2))
         tid = summary["best_val_test"].get("test_id")
         if tid:
             print(
-                f"  [BLIND TEST @ best_val={best_step}] test_id={tid['exact']:.1f}/{tid['conn']:.1f}/{tid['f1']:.1f}",
+                f"  [BLIND TEST @ best_val={best_step}] test_id={tid['exact']:.1f}/{_fmt_conn(tid['conn'])}/{tid['f1']:.1f}",
                 flush=True,
             )
 
